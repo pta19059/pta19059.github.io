@@ -160,3 +160,10 @@ summary::marker { color: var(--accent) }.answer { padding: .8rem 1rem 1rem; bord
 .media-stack figcaption a { color: var(--blue); text-decoration: underline; text-underline-offset: .15em; white-space: normal }
 .panel-photo img { width: min(100%, 22rem) }
 .media-jump { color: var(--blue) }
+
+
+/* Give full-screen recordings the full content width on the case-study page. */
+.story.evidence {
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
