@@ -1,0 +1,32 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.400
+The technician opens Session Insights from the browser toolbar.
+
+00:00:04.400 --> 00:00:07.400
+The extension displays its TeamViewer sign-in settings.
+
+00:00:07.400 --> 00:00:30.500
+The technician signs in to the TeamViewer account.
+
+00:00:30.500 --> 00:00:47.900
+The sign-in flow requests a verification code.
+
+00:00:47.900 --> 00:00:54.000
+The extension returns to its settings after authentication.
+
+00:00:54.000 --> 00:01:01.400
+The technician opens the share dialog and selects the session link.
+
+00:01:01.400 --> 00:01:03.500
+The context menu offers Get TeamViewer AI summary.
+
+00:01:03.500 --> 00:01:08.500
+Session Insights retrieves the report. The technician reviews its summary and steps.
+
+00:01:08.500 --> 00:01:13.500
+Back in the browser, the extension detects the selected session in its toolbar.
+
+00:01:13.500 --> 00:01:18.833
+The technician opens the AI session summary again.
+

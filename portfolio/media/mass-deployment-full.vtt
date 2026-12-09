@@ -1,0 +1,41 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.600
+The operator checks network connectivity in PowerShell.
+
+00:00:06.600 --> 00:00:13.400
+The operator opens the console and inspects the deployment and registration forms.
+
+00:00:13.400 --> 00:00:25.400
+The console shows the overview, script library and audit log.
+
+00:00:25.400 --> 00:00:39.400
+The operator opens the target list and begins registering a Windows device.
+
+00:00:39.400 --> 00:00:55.800
+The operator enters the connection details and tests remote access.
+
+00:00:55.800 --> 00:01:02.900
+The console confirms registration. The operator returns to the target list.
+
+00:01:02.900 --> 00:01:28.000
+The operator names the deployment and selects the Windows installer settings.
+
+00:01:28.000 --> 00:02:42.900
+The operator configures the installer, custom configuration and assignment in the execution form.
+
+00:02:42.900 --> 00:02:50.500
+The operator reviews the configuration, selects the target and submits the deployment.
+
+00:02:50.500 --> 00:02:58.000
+The execution history shows the new job. The operator opens its details.
+
+00:02:58.000 --> 00:03:32.800
+The remote desktop is visible while the installation runs.
+
+00:03:32.800 --> 00:03:36.800
+The console reports success and shows which execution checks passed.
+
+00:03:36.800 --> 00:03:47.333
+TeamViewer Host opens on the remote device.
+

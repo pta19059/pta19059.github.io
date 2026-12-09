@@ -1,0 +1,26 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.500
+The technician opens DashAI in the Edge side panel and connects a TeamViewer account.
+
+00:00:04.500 --> 00:00:10.500
+The technician chooses a managed device from the device selector.
+
+00:00:10.500 --> 00:00:20.000
+The technician types a question about the selected device.
+
+00:00:20.000 --> 00:00:36.800
+DashAI processes the request while the technician opens the device details.
+
+00:00:36.800 --> 00:00:53.800
+The answer lists the device status, account assignment and available management information.
+
+00:00:53.800 --> 00:01:07.450
+The technician scrolls through the device details alongside the AI answer.
+
+00:01:07.450 --> 00:01:12.000
+The technician scrolls to the evidence and source links.
+
+00:01:12.000 --> 00:01:18.667
+The expanded API details show how DashAI verified the answer.
+
