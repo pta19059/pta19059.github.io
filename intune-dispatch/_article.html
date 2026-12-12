@@ -1,0 +1,27 @@
+{% include_relative _header.html %}
+<main id="main">
+ <article class="wrap story">
+  <header class="story-heading">
+   <p class="meta"><span class="label">{{ page.release | escape }}</span><time datetime="{{ page.published_on }}">{{ page.published_on | date: "%B %-d, %Y" }}</time></p>
+   <h1>{{ page.title | escape }}</h1>
+   <div class="byline"><span>By <strong>Stefano Sguotti</strong></span><span><svg aria-hidden="true"><use href="#clock"/></svg>{{ page.minutes }} min read</span></div>
+  </header>
+  <img class="cover" width="1600" height="672" fetchpriority="high" src="{{ base }}assets/{{ page.cover }}" alt="{{ page.cover_alt | escape }}">
+  <div class="reading">
+   <aside>
+    <div class="side">
+     <nav class="contents" aria-label="On this page" hidden><h2>On this page</h2></nav>
+     <div class="share">
+      <a class="copy" href="{{ page.url }}" data-copy-link><svg aria-hidden="true"><use href="#link"/></svg><span>Copy link</span></a>
+      <a class="linkedin" href="https://www.linkedin.com/sharing/share-offsite/?url={{ origin | append: page.url | url_encode }}" rel="noopener noreferrer" target="_blank"><b aria-hidden="true">in</b>Share on LinkedIn</a>
+     </div>
+    </div>
+   </aside>
+   <div>
+    <div class="prose">{{ body | markdownify }}</div>
+    <a class="button" href="{{ base }}archive/"><svg aria-hidden="true"><use href="#book"/></svg>Browse the archive</a>
+   </div>
+  </div>
+ </article>
+</main>
+{% include_relative _footer.html %}

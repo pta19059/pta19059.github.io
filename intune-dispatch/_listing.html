@@ -1,0 +1,5 @@
+<a class="listing" href="{{ item.url }}">
+ <img alt="" src="/intune-dispatch/assets/{{ item.illustration | default: item.cover }}" loading="lazy">
+ <div><p class="meta"><span>{{ item.release | escape }}</span><time datetime="{{ item.published_on }}">{{ item.published_on | date: "%b %-d, %Y" }}</time></p>
+ <h2>{{ item.title | escape }}</h2><p>{{ item.description | escape }}</p></div>
+</a>

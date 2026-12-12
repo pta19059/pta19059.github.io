@@ -1,0 +1,89 @@
+---
+layout: null
+dispatch_article: true
+permalink: /intune-dispatch/powershell-group-exclusions/
+published_on: "2026-12-12"
+title: "How to test Intune PowerShell group exclusions with two Windows VMs"
+headline: "Testing PowerShell group exclusions in Intune"
+description: "Did the exclusion work, or did the device miss its check-in? Use two Windows VMs and a control script to tell the difference."
+release: "Intune 2611"
+minutes: 3
+cover: powershell-group-exclusions.jpg
+illustration: scope.svg
+cover_alt: "The scope.ps1 script targets two Windows VMs. VM-A is included and VM-B is excluded through its kiosk group."
+highlights:
+  - icon: changes
+    title: "Script assignments"
+    text: "See what changed for the All Users and All Devices groups in Intune 2611."
+    anchor: what-changed-in-intune-2611
+  - icon: lab
+    title: "A two-VM lab"
+    text: "Compare two marker files to check that the kiosk exclusion works."
+    anchor: set-up-the-comparison
+  - icon: deployment
+    title: "Win32 app prerequisites"
+    text: "Find out when an installer can start before a PowerShell script finishes."
+    anchor: one-detail-for-win32-deployments
+---
+{% capture body %}
+You exclude a group of shared kiosks from a PowerShell rollout. The next morning, the script has run on your test laptop and left no trace on the kiosk. Did the exclusion work, or was the kiosk offline?
+
+The quickest way to make that result useful is to give the kiosk a second, harmless script that it **should** receive.
+
+## What changed in Intune 2611
+
+In the [November 2026 service release](https://learn.microsoft.com/en-us/intune/whats-new/#group-exclusions-and-built-in-group-targeting-for-powershell-scripts-on-windows), Microsoft added group exclusions to Windows PowerShell script assignments. You can also target the built-in **All Users** and **All Devices** groups.
+
+For a fleet with a few exceptions, that means you can maintain the exception group directly. For a first test, keep the scope small enough to check every device yourself.
+
+## Set up the comparison
+
+Use two online, Microsoft Entra joined Windows 11 VMs enrolled in Intune. Check that the Intune Management Extension is running on both. Create two Microsoft Entra device security groups with assigned membership.
+
+| Device group | Members |
+| --- | --- |
+| `Lab-Windows` | VM-A and VM-B |
+| `Lab-Kiosks` | VM-B only |
+
+Confirm membership before assigning anything. VM-B belongs to both groups on purpose.
+
+Save this as `control.ps1`. It writes a UTC timestamp to a file in ProgramData. The script collects no device or user identifiers.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$marker = 'IntuneDispatch-control-01.txt'
+$path = Join-Path $env:ProgramData $marker
+[DateTime]::UtcNow.ToString('o') | Set-Content -LiteralPath $path
+```
+
+Save a second copy as `scope.ps1`, changing only the marker filename to `IntuneDispatch-scope-01.txt`. Use fresh filenames for each test so a previous run cannot produce a false positive. If your lab requires signed scripts, sign both final files before uploading.
+
+In the Intune admin center, go to **Devices > Scripts and remediations > Platform scripts**. Add two Windows platform scripts. For each, set **Run this script using the logged on credentials** to **No** so it runs in the system context.
+
+1. Assign `control.ps1` to `Lab-Windows` with no exclusions.
+2. Assign `scope.ps1` to `Lab-Windows` and exclude `Lab-Kiosks` in the same assignment setup. Save the policy with the exclusion already in place.
+
+## Read the result
+
+After both machines have checked in with the management extension, review **Monitor > Device status** for each script and compare the files in `%ProgramData%`. This is the expected result for the proposed lab.
+
+| Device | Control file | Scope file |
+| --- | --- | --- |
+| VM-A | Present | Present |
+| VM-B | Present | Absent |
+
+If VM-B has neither file, the test is inconclusive. Check its connectivity, group membership and script status. If it has both, check whether the exclusion was in place when the script ran. The timestamps help reconstruct that sequence.
+
+For a stronger check, repeat with fresh policies and filenames after moving the kiosk group membership from VM-B to VM-A. Both machines should still get the control file. This time only VM-B should get the scope file.
+
+## One detail for Win32 deployments
+
+Suppose a remote support agent needs a configuration file before its installer starts. The test above tells you which machines received a script. It tells you nothing about whether that file was ready when the installer ran.
+
+Microsoft documents that the management extension can start processing Win32 apps while a PowerShell script is still running. If the installer depends on that file, include the preparation step in the Win32 deployment and check that it succeeded before starting the installer.
+
+[Microsoft Learn covers script assignment, execution order and reporting in its Windows PowerShell guide.](https://learn.microsoft.com/en-us/intune/device-management/tools/run-powershell-scripts-windows)
+
+*Intune Dispatch is an independent series. The lab is a suggested test. The table shows expected results.*
+{% endcapture %}
+{% include_relative _article.html %}

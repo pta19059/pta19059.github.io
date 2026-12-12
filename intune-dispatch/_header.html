@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  {% assign origin = 'https://pta19059.github.io' %}
+  {% assign base = '/intune-dispatch/' %}
+  {% assign title = page.title | append: ' · Intune Dispatch' %}
+  {% if page.section == 'latest' %}{% assign title = 'Intune Dispatch · Windows management by Stefano Sguotti' %}{% endif %}
+  {% assign image = page.cover | default: latest.cover | default: 'powershell-group-exclusions.jpg' %}
+  <title>{{ title | escape }}</title>
+  <meta name="description" content="{{ page.description | escape }}">
+  <meta name="author" content="Stefano Sguotti">
+  <link rel="canonical" href="{{ origin }}{{ page.url }}">
+  <link rel="alternate" type="application/rss+xml" href="{{ base }}feed.xml" title="Intune Dispatch">
+  <link rel="icon" type="image/svg+xml" href="{{ base }}assets/mark.svg">
+  <link rel="preload" href="{{ base }}assets/inter-700.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="{{ base }}assets/journal.css">
+  <meta property="og:site_name" content="Intune Dispatch">
+  <meta property="og:type" content="{% if page.dispatch_article %}article{% else %}website{% endif %}">
+  <meta property="og:title" content="{{ title | escape }}">
+  <meta property="og:description" content="{{ page.description | escape }}">
+  <meta property="og:url" content="{{ origin }}{{ page.url }}">
+  <meta property="og:image" content="{{ origin }}{{ base }}assets/{{ image | escape }}">
+  <meta property="og:image:alt" content="{{ page.cover_alt | default: latest.cover_alt | default: 'Intune Dispatch' | escape }}">
+  <meta name="twitter:card" content="summary_large_image">
+  {% if page.dispatch_article %}<meta property="article:published_time" content="{{ page.published_on | date_to_xmlschema }}">{% endif %}
+  <script defer src="{{ base }}assets/journal.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<svg aria-hidden="true" focusable="false" width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg"><defs>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M10 13.8a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.6 1.6M14 10.2a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.6-1.6"/></symbol>
+  <symbol id="rss" viewBox="0 0 24 24"><circle cx="5" cy="19" r="1.5" fill="currentColor"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4.1 5 4 2 4.5v15c3-.5 7-.4 10 1.5 3-1.9 7-2 10-1.5v-15C19 4 15 4.1 12 6Zm0 0v15"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="changes" viewBox="0 0 24 24"><path d="M4 6h7m5 0h4M4 12h3m5 0h8M4 18h10m5 0h1"/><circle cx="13.5" cy="6" r="2.2"/><circle cx="9.5" cy="12" r="2.2"/><circle cx="16.5" cy="18" r="2.2"/></symbol>
+  <symbol id="lab" viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6L3.8 18.3A1.8 1.8 0 0 0 5.3 21h13.4a1.8 1.8 0 0 0 1.5-2.7L14 9V3M7 14h10"/></symbol>
+  <symbol id="deployment" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></symbol>
+</defs></svg>
+<header class="mast">
+ <div class="wrap bar">
+  <a class="brand" href="{{ base }}"><img src="{{ base }}assets/mark.svg" alt="" width="34" height="34"><span>Intune Dispatch</span></a>
+  <nav aria-label="Main">
+   <a {% if page.section == 'latest' %}aria-current="page"{% endif %} href="{{ base }}">Latest</a>
+   <a {% if page.section == 'archive' %}aria-current="page"{% endif %} href="{{ base }}archive/">Archive</a>
+   <a href="#about">About</a>
+   <a class="rss" href="{{ base }}feed.xml" aria-label="RSS feed" title="RSS feed"><svg aria-hidden="true"><use href="#rss"/></svg><span>RSS</span></a>
+  </nav>
+ </div>
+</header>

@@ -1,0 +1,25 @@
+---
+layout: null
+permalink: /intune-dispatch/feed.xml
+---
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<channel>
+<title>Intune Dispatch</title>
+<link>https://pta19059.github.io/intune-dispatch/</link>
+<atom:link href="https://pta19059.github.io/intune-dispatch/feed.xml" rel="self" type="application/rss+xml"/>
+<description>Microsoft Intune releases and Windows deployment labs by Stefano Sguotti.</description>
+<language>en</language>
+{% assign issues = site.pages | where: 'dispatch_article', true | sort: 'published_on' | reverse %}
+{% for post in issues limit:30 %}
+<item>
+<title>{{ post.title | xml_escape }}</title>
+<link>https://pta19059.github.io{{ post.url }}</link>
+<guid isPermaLink="true">https://pta19059.github.io{{ post.url }}</guid>
+<dc:creator>Stefano Sguotti</dc:creator>
+<description>{{ post.description | xml_escape }}</description>
+<pubDate>{{ post.published_on | date_to_rfc822 }}</pubDate>
+</item>
+{% endfor %}
+</channel>
+</rss>
