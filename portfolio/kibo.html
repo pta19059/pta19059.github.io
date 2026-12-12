@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f9f6">
+  <meta name="description" content="KIBO is a working prototype for mood-based music discovery and direct track sales by independent artists.">
+  <title>KIBO case study | Stefano Sguotti</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css?v=kibo-20261212">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div id="top"></div>
+  <header class="mast">
+    <div class="wrap bar">
+      <a class="brand" href="index.html" aria-label="Stefano Sguotti, portfolio home"><span class="monogram" aria-hidden="true">ss</span><strong>Stefano Sguotti</strong></a>
+      <nav aria-label="Primary">
+        <a href="index.html#work">Work</a>
+        <a href="index.html#approach">Approach</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="wrap studyhero">
+      <a class="back" href="index.html#work">All case studies</a>
+      <div class="studygrid">
+        <div>
+          <div class="eyebrow">Music discovery · Founder and developer</div>
+          <h1>KIBO</h1>
+          <p class="lead">Discover independent music by mood and buy tracks directly from artists.</p>
+          <p>KIBO brings music discovery, track previews and artist-led sales into one place. I built the web and Android prototype around the choices listeners and artists make at each step.</p>
+          <a class="read media-jump" href="#project-media">Watch the Mood AI walkthrough</a>
+          <div class="tech">React · Express · SQLite · Capacitor</div>
+        </div>
+        <div class="art kibo-tone" aria-hidden="true">
+  <div class="artframe">
+    <div class="darkpanel">
+      <div class="paneltop"><span class="music-note">♫</span> Music discovery</div>
+      <div class="consoleline"><span>Mood</span><b>Happy</b></div>
+      <div class="consoleline"><span>Selection</span><b>Independent artists</b></div>
+      <div class="consoleline"><span>Next step</span><b>Preview a track</b></div>
+    </div>
+  </div>
+</div>
+      </div>
+    </section>
+    <div class="storywrap">
+      <section class="story">
+        <h2>The problem</h2>
+        <p class="big">A listener may find a track in a feed, hear it on a streaming service and have to look elsewhere to buy it. Each extra step makes it easier to lose the track and harder for the artist to turn that discovery into a sale.</p>
+      </section>
+      <section class="story evidence" id="project-media">
+        <h2>From mood to music</h2>
+        <div class="media-stack">
+          <figure class="kibo-preview">
+      <video controls playsinline preload="metadata" width="1080" height="1350" poster="media/kibo-mood-ai.webp" aria-label="KIBO Mood AI walkthrough">
+        <source src="media/kibo-mood-ai.mp4" type="video/mp4">
+        <track kind="captions" src="media/kibo-mood-ai.vtt" srclang="en" label="English">
+        <a href="media/kibo-mood-ai.mp4">Open walkthrough video</a>
+      </video>
+      <figcaption>An illustrated walkthrough of the KIBO Mood AI prototype. The listener chooses Happy manually and sees the selected mood in the app’s top bar. The camera is optional. <a href="media/kibo-mood-ai.mp4">Open full video (0:20)</a></figcaption>
+    </figure>
+        </div>
+      </section>
+      <section class="story">
+        <h2>Design decisions</h2>
+        <div class="decisions">
+          <div>
+            <h3>Let listeners choose how to share their mood</h3>
+            <p>A listener can select a mood or choose to use the camera. The prototype analyzes camera frames on the device. When a result is uncertain, it asks the listener to confirm the suggested mood or choose one manually.</p>
+          </div>
+          <div>
+            <h3>Make the track and artist easy to find again</h3>
+            <p>Mood recommendations come from the KIBO catalogue. The listener can preview a track, see who released it and continue to checkout from the same catalogue.</p>
+          </div>
+          <div>
+            <h3>Give artists control over pricing</h3>
+            <p>Artists publish tracks and set their prices. KIBO sends the listener to a hosted checkout and unlocks the full track after the backend verifies the payment.</p>
+          </div>
+        </div>
+      </section>
+      <section class="lab kibo-tone">
+        <div class="eyebrow">Interactive example · fictional data</div>
+        <h2>Explore the decision</h2>
+        <p>You’re looking for something upbeat. Choose how to tell KIBO what you feel like listening to.</p>
+        <div class="scenario">
+          <details name="scenario" open>
+            <summary>Choose Happy yourself</summary>
+            <div class="answer">
+              <strong>Browse an upbeat selection</strong>
+              <p>KIBO uses the mood you select to surface tracks from independent artists. Open a track to hear its preview and view the artist’s price.</p>
+            </div>
+          </details>
+          <details name="scenario">
+            <summary>Use the optional camera</summary>
+            <div class="answer">
+              <strong>Confirm the suggested mood</strong>
+              <p>In this example, the on-device result is uncertain. KIBO asks you to confirm the suggestion or select a mood yourself before showing recommendations.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+      <section class="story">
+        <h2>Impact</h2>
+        <div>
+          <p class="big">The prototype connects the moment a listener finds a track with the option to buy it at the artist’s chosen price.</p>
+          <h3 class="proofhead">What the project demonstrates</h3>
+          <p>The working prototype covers manual and optional camera-assisted discovery, artist uploads and pricing, previews, and access after verified checkout in a test environment.</p>
+        </div>
+      </section>
+    </div>
+    <aside class="next"><div class="wrap"><span>Next case study</span><a href="session-insights.html">Session Insights</a></div></aside>
+  </main>
+  <footer><div class="wrap end"><strong>Stefano Sguotti</strong><span>Solutions Engineering Portfolio</span><a href="#top">Back to top</a></div></footer>
+</body>
+</html>

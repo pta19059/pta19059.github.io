@@ -167,3 +167,11 @@ summary::marker { color: var(--accent) }.answer { padding: .8rem 1rem 1rem; bord
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(1rem, 2vw, 1.5rem);
 }
+
+.kibo-tone { --tint:#e1e9de; --accent:#274c41 }
+.kibo-tone .darkpanel { background: #193832; border-color: #46716a; transform: rotate(-2deg) }
+.kibo-tone .paneltop { color: #f3fbf6 }
+.kibo-tone .consoleline span { color: #e2eee8 }
+.kibo-tone .consoleline b { color: #ffdd96; text-align: right }
+.kibo-tone .music-note { color: #ffdd96; font-size: 1.4rem; line-height: 1 }
+.kibo-preview { width: min(100%, 30rem); margin-inline: auto }

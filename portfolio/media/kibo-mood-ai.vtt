@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.300
+KIBO Mood AI prototype preview.
+
+00:00:03.400 --> 00:00:08.300
+Start with an optional camera-based suggestion or choose a mood manually.
+
+00:00:08.400 --> 00:00:12.600
+The listener chooses Happy from the mood picker.
+
+00:00:12.900 --> 00:00:17.650
+KIBO sets the selected mood and shows it in the top bar.
