@@ -2,17 +2,19 @@
 layout: null
 title: Archive
 section: archive
-description: "Browse the Intune Dispatch archive of Microsoft Intune releases, Windows deployment changes and lab guides."
+description: "Browse the Intune Dispatch archive of Microsoft Intune capabilities, changes and deprecations, plus supporting lab guides."
 permalink: /intune-dispatch/archive/
 ---
 {% assign issues = site.pages | where: 'dispatch_article', true | sort: 'published_on' | reverse %}
 {% assign latest = issues.first %}
+{% assign guides = site.pages | where: 'dispatch_guide', true | sort: 'published_on' | reverse %}
 {% include_relative _header.html %}
 <main id="main" class="wrap archive">
- <div class="archive-bar"><h1>Article archive</h1>
+ <div class="archive-bar"><h1>Intune Dispatch archive</h1>
   <label class="search" hidden><span>Search articles</span><input id="filter" type="search" placeholder="Search by topic or release"></label>
  </div>
  {% for item in issues %}{% include_relative _listing.html %}{% endfor %}
+ {% for item in guides %}{% include_relative _listing.html %}{% endfor %}
  <p hidden id="no-results" role="status">No matching articles. Try a topic such as Windows or PowerShell.</p>
 </main>
 {% include_relative _footer.html %}

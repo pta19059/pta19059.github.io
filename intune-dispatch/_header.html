@@ -7,8 +7,8 @@
   {% assign origin = 'https://pta19059.github.io' %}
   {% assign base = '/intune-dispatch/' %}
   {% assign title = page.title | append: ' · Intune Dispatch' %}
-  {% if page.section == 'latest' %}{% assign title = 'Intune Dispatch · Windows management by Stefano Sguotti' %}{% endif %}
-  {% assign image = page.cover | default: latest.cover | default: 'powershell-group-exclusions.jpg' %}
+  {% if page.dispatch_article %}{% assign pubdate = page.published_on | date: "%b %-d, %Y" %}{% assign title = page.title | append: ' · ' | append: pubdate | append: ' · Intune Dispatch' %}{% endif %}
+  {% assign image = page.cover | default: latest.cover | default: 'intune-briefing.jpg' %}
   <title>{{ title | escape }}</title>
   <meta name="description" content="{{ page.description | escape }}">
   <meta name="author" content="Stefano Sguotti">
@@ -18,14 +18,14 @@
   <link rel="preload" href="{{ base }}assets/inter-700.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="{{ base }}assets/journal.css">
   <meta property="og:site_name" content="Intune Dispatch">
-  <meta property="og:type" content="{% if page.dispatch_article %}article{% else %}website{% endif %}">
+  <meta property="og:type" content="{% if page.dispatch_article or page.dispatch_guide %}article{% else %}website{% endif %}">
   <meta property="og:title" content="{{ title | escape }}">
   <meta property="og:description" content="{{ page.description | escape }}">
   <meta property="og:url" content="{{ origin }}{{ page.url }}">
   <meta property="og:image" content="{{ origin }}{{ base }}assets/{{ image | escape }}">
   <meta property="og:image:alt" content="{{ page.cover_alt | default: latest.cover_alt | default: 'Intune Dispatch' | escape }}">
   <meta name="twitter:card" content="summary_large_image">
-  {% if page.dispatch_article %}<meta property="article:published_time" content="{{ page.published_on | date_to_xmlschema }}">{% endif %}
+  {% if page.dispatch_article or page.dispatch_guide %}<meta property="article:published_time" content="{{ page.published_on | date_to_xmlschema }}">{% endif %}
   <script defer src="{{ base }}assets/journal.js"></script>
 </head>
 <body>
@@ -36,6 +36,8 @@
   <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4.1 5 4 2 4.5v15c3-.5 7-.4 10 1.5 3-1.9 7-2 10-1.5v-15C19 4 15 4.1 12 6Zm0 0v15"/></symbol>
   <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></symbol>
   <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="new" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M17.5 3v7M14 6.5h7"/></symbol>
+  <symbol id="deadline" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="16" rx="2.5"/><path d="M7.5 3v4M16.5 3v4M3 10h18M12 13v2.5M12 18v.1"/></symbol>
   <symbol id="changes" viewBox="0 0 24 24"><path d="M4 6h7m5 0h4M4 12h3m5 0h8M4 18h10m5 0h1"/><circle cx="13.5" cy="6" r="2.2"/><circle cx="9.5" cy="12" r="2.2"/><circle cx="16.5" cy="18" r="2.2"/></symbol>
   <symbol id="lab" viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6L3.8 18.3A1.8 1.8 0 0 0 5.3 21h13.4a1.8 1.8 0 0 0 1.5-2.7L14 9V3M7 14h10"/></symbol>
   <symbol id="deployment" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></symbol>

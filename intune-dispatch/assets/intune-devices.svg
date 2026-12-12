@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="462" viewBox="0 0 660 462" fill="none">
+<title>Microsoft Intune device updates</title>
+<desc>Windows and mobile devices with a deployment checklist, an update indicator and a support deadline.</desc>
+<defs>
+ <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#081a3d"/><stop offset="1" stop-color="#113a99"/></linearGradient>
+ <radialGradient id="aura"><stop stop-color="#2574ff" stop-opacity=".7"/><stop offset="1" stop-color="#2574ff" stop-opacity="0"/></radialGradient>
+ <linearGradient id="glass" x2=".95" y2="1"><stop stop-color="#c5e8ff"/><stop offset=".46" stop-color="#82affd"/><stop offset="1" stop-color="#7391ed"/></linearGradient>
+ <linearGradient id="face" x2=".92" y2="1"><stop stop-color="#438aff"/><stop offset=".45" stop-color="#1b55d9"/><stop offset="1" stop-color="#0f2a83"/></linearGradient>
+ <linearGradient id="aqua" x2=".9" y2="1"><stop stop-color="#a1fff1"/><stop offset="1" stop-color="#32d7b6"/></linearGradient>
+ <linearGradient id="cream" x2="1" y2="1"><stop stop-color="#ffecb3"/><stop offset="1" stop-color="#ffb452"/></linearGradient>
+ <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1" fill="#87c4ff" opacity=".34"/></pattern>
+</defs>
+<rect width="660" height="462" fill="url(#navy)"/>
+<rect width="660" height="462" fill="url(#grid)"/>
+<ellipse cx="340" cy="259" rx="320" ry="200" fill="url(#aura)"/>
+<g id="device-map">
+<g stroke="#70bfff" stroke-width="1.25" opacity=".36"><ellipse cx="329" cy="234" rx="275" ry="149" transform="rotate(-16 329 234)" stroke-dasharray="4 7"/><circle cx="329" cy="233" r="192"/><circle cx="329" cy="233" r="162" stroke-dasharray="3 8"/></g>
+<g fill="#72f5df"><circle cx="327" cy="41" r="4"/><circle cx="154" cy="312" r="4"/><circle cx="560" cy="115" r="4"/></g>
+<path d="M66 312h18m-9-9v18m102-255h14m-7-7v14m392 201h16m-8-8v16M222 388h16m-8-8v16" stroke="#90caff" stroke-width="2.2" opacity=".88"/>
+<ellipse cx="319" cy="366" rx="223" ry="15" fill="#04123b" opacity=".48"/>
+<rect x="123" y="126" width="356" height="224" rx="20" fill="#071f5d"/>
+<rect x="123" y="120" width="356" height="224" rx="20" fill="url(#glass)" stroke="#d4e5ff" stroke-width="2.4"/>
+<rect x="131" y="128" width="340" height="207" rx="13" fill="#081b52"/>
+<rect x="136" y="133" width="330" height="197" rx="9" fill="url(#face)"/>
+<path d="M139 245l111-112h90L143 330h-7v-85M304 330l162-163v51L354 330" fill="#fff" opacity=".07"/>
+<path d="M93 341h417v9c0 11-11 17-28 17H120c-16 0-27-6-27-17z" fill="#6896f6"/>
+<path d="M93 340h417v6q-4 9-24 9H117q-20 0-24-9z" fill="#d2e7ff"/>
+<path d="M265 340h71l-4 6h-63z" fill="#83a6f1"/>
+<rect x="186" y="170" width="232" height="136" rx="14" fill="#071d64" opacity=".52"/>
+<rect x="186" y="163" width="232" height="135" rx="14" fill="#f2f7ff" stroke="#fff" stroke-width="2"/>
+<path d="M185 177q0-15 15-15h204q15 0 15 15v15H185z" fill="#d4e6ff"/>
+<g fill="#4874d0"><circle cx="202" cy="177" r="3.3"/><circle cx="213" cy="177" r="3.3"/><circle cx="224" cy="177" r="3.3"/></g>
+<g fill="#ddeafa"><rect x="235" y="210" width="158" height="10" rx="5"/><rect x="235" y="240" width="158" height="10" rx="5"/><rect x="235" y="270" width="158" height="10" rx="5"/></g>
+<rect x="235" y="210" width="135" height="10" rx="5" fill="#16b89c"/>
+<rect x="235" y="240" width="112" height="10" rx="5" fill="#3275ed"/>
+<rect x="235" y="270" width="76" height="10" rx="5" fill="#85aafd"/>
+<circle cx="212" cy="215" r="10" fill="#11ae98"/><path d="m207 215 4 4 6-8" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="212" cy="245" r="8" stroke="#3275ed" stroke-width="3.4" stroke-dasharray="34 16"/>
+<circle cx="212" cy="275" r="8" stroke="#abc6f7" stroke-width="3.4" stroke-dasharray="3 3"/>
+<rect x="443" y="194" width="103" height="191" rx="20" fill="#061957"/>
+<rect x="443" y="189" width="103" height="192" rx="20" fill="url(#glass)" stroke="#e0f4ff" stroke-width="2.2"/>
+<rect x="448" y="194" width="93" height="182" rx="16" fill="#061f64"/>
+<rect x="453" y="199" width="83" height="172" rx="12" fill="url(#face)"/>
+<path d="M483 206h23m-24 158h25" stroke="#091c56" stroke-width="5" stroke-linecap="round"/>
+<path d="M470 257l25-9 24 9v20q0 20-24 32-25-12-25-32z" fill="url(#aqua)" stroke="#c1fff4" stroke-width="1.6"/>
+<path d="m483 277 9 9 15-17" stroke="#073e66" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M476 331h37" stroke="#71a1fd" stroke-width="6" stroke-linecap="round"/>
+<g transform="translate(125 129)">
+<circle cy="6" r="50" fill="#061751" opacity=".55"/>
+<circle r="50" fill="url(#aqua)" stroke="#b4fff5" stroke-width="2.5"/>
+<g stroke="#0a426d" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-23-4A23 23 0 0 1 17-16l5 8M22-23v15H7M23 4a23 23 0 0 1-40 12l-5-8M-22 23V8h15"/></g>
+</g>
+<g transform="translate(481 111) rotate(8)">
+<rect x="-47" y="-38" width="94" height="88" rx="20" fill="#04154c" opacity=".5"/>
+<rect x="-47" y="-45" width="94" height="88" rx="20" fill="url(#cream)" stroke="#fff3cd" stroke-width="2.4"/>
+<g stroke="#713913" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"><rect x="-25" y="-23" width="50" height="47" rx="7"/><path d="M-24-9h48M-13-28v10m26-10v10M0 0v9m0 7v.1"/></g>
+</g>
+</g>
+</svg>

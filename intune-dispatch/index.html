@@ -1,8 +1,8 @@
 ---
 layout: null
-title: Intune Dispatch
+title: "Microsoft Intune — new capabilities, changes and deprecations"
 section: latest
-description: "Independent Microsoft Intune release notes and practical Windows deployment tests by Stefano Sguotti."
+description: "Stefano Sguotti covers Microsoft Intune product announcements, rollout changes and support deadlines for endpoint administrators."
 permalink: /intune-dispatch/
 ---
 {% assign issues = site.pages | where: 'dispatch_article', true | sort: 'published_on' | reverse %}
@@ -11,11 +11,11 @@ permalink: /intune-dispatch/
 <main id="main">
  <section class="wrap feature" aria-labelledby="headline">
   <div class="lead">
-   <p class="meta"><span class="label">Latest article</span><time datetime="{{ latest.published_on }}">{{ latest.published_on | date: "%b %-d, %Y" }}</time></p>
+   <p class="meta"><span class="label">Latest issue</span><time datetime="{{ latest.published_on }}">{{ latest.published_on | date: "%b %-d, %Y" }}</time></p>
    <h1 id="headline"><a href="{{ latest.url }}">{{ latest.headline | default: latest.title | escape }}</a></h1>
    <p class="dek">{{ latest.description | escape }}</p>
    <div class="actions">
-    <a class="button" href="{{ latest.url }}"><svg aria-hidden="true"><use href="#book"/></svg>Read article</a>
+    <a class="button" href="{{ latest.url }}"><svg aria-hidden="true"><use href="#book"/></svg>Read issue</a>
     <a class="copy" data-copy-link href="{{ latest.url }}"><svg aria-hidden="true"><use href="#link"/></svg><span>Copy link</span></a>
    </div>
   </div>
@@ -34,7 +34,7 @@ permalink: /intune-dispatch/
  </section>
  {% endif %}
  {% if issues.size > 1 %}
- <section class="wrap recent"><div class="divider"><h2>Previous articles</h2><a href="{{ base }}archive/">All articles</a></div>
+ <section class="wrap recent"><div class="divider"><h2>Previous issues</h2><a href="{{ base }}archive/">All issues</a></div>
  {% for item in issues offset:1 limit:4 %}{% include_relative _listing.html %}{% endfor %}
  </section>
  {% endif %}

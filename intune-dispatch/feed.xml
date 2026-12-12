@@ -5,15 +5,15 @@ permalink: /intune-dispatch/feed.xml
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
 <channel>
-<title>Intune Dispatch</title>
+<title>Intune Dispatch · Microsoft Intune — new capabilities, changes and deprecations</title>
 <link>https://pta19059.github.io/intune-dispatch/</link>
 <atom:link href="https://pta19059.github.io/intune-dispatch/feed.xml" rel="self" type="application/rss+xml"/>
-<description>Microsoft Intune releases and Windows deployment labs by Stefano Sguotti.</description>
+<description>Independent coverage of Microsoft Intune releases, changes and support deadlines by Stefano Sguotti.</description>
 <language>en</language>
 {% assign issues = site.pages | where: 'dispatch_article', true | sort: 'published_on' | reverse %}
 {% for post in issues limit:30 %}
 <item>
-<title>{{ post.title | xml_escape }}</title>
+<title>{{ post.published_on | date: "%b %-d, %Y" }} · {{ post.archive_title | default: post.title | xml_escape }}</title>
 <link>https://pta19059.github.io{{ post.url }}</link>
 <guid isPermaLink="true">https://pta19059.github.io{{ post.url }}</guid>
 <dc:creator>Stefano Sguotti</dc:creator>

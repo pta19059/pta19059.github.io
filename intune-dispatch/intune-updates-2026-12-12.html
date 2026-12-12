@@ -1,0 +1,83 @@
+---
+layout: null
+dispatch_article: true
+permalink: /intune-dispatch/intune-updates-2026-12-12/
+published_on: "2026-12-12"
+title: "Microsoft Intune — new capabilities, changes and deprecations"
+headline: "Microsoft Intune — new capabilities, changes and deprecations"
+archive_title: "Autopilot app status, Apple enrollment and the January CNAME deadline"
+description: "What Company Portal tells you after first sign-in, which Apple enrollment defaults will change and who needs to act before January 15."
+release: "Issue 01"
+minutes: 3
+cover: intune-briefing.jpg
+illustration: intune-devices.svg
+cover_alt: "A managed laptop and phone with an app deployment checklist, an update indicator and a support deadline."
+highlights:
+  - icon: new
+    title: "New capabilities"
+    text: "See how Autopilot reports app progress and when Windows updates can start."
+    anchor: new-capabilities
+  - icon: changes
+    title: "Changes"
+    text: "Review faster macOS check-ins and the planned enrollment default for personal iPhones and iPads."
+    anchor: changes
+  - icon: deadline
+    title: "Deprecations"
+    text: "Find out which Windows enrollment instructions need updating before January 15, 2027."
+    anchor: deprecations
+---
+{% capture body %}
+A new employee sees **“You’re all set!”** in Company Portal, yet a required app is missing. Both can be true. In the new Windows onboarding experience, a failed installation counts as a final result.
+
+This issue looks at Microsoft’s December Autopilot announcement, selected changes from Intune 2611 and an upcoming deadline for Windows enrollment.
+
+## New capabilities
+
+### Windows Autopilot shows app progress after sign-in
+
+With [Windows Autopilot device preparation](https://techcommunity.microsoft.com/blog/intunecustomersuccess/introducing-desktop-onboarding-for-windows-autopilot-device-preparation/4580811), Company Portal can open at first sign-in and show device compliance and the progress of required apps. Users can start work while those apps finish installing.
+
+The completion message appears when the device is compliant and every tracked app has reached **Installed** or **Failed**. The list captures supported required apps at the initial sync. Later assignments and optional apps stay off that list.
+
+**What to check.** For a Windows 11 pilot, deploy Company Portal 11.2.2099.0 or later in the system context. Assign it as required to the enrollment group **and** select it in the device preparation policy. Enable desktop onboarding. Compare the status of a required Win32 app with its installation record in Intune before closing a missing-app ticket. [Microsoft documents the prerequisites and completion rules.](https://learn.microsoft.com/en-us/autopilot/device-preparation/desktop-onboarding)
+
+### Windows Update gets maintenance windows
+
+Intune can schedule when automatic downloads, installations and restarts begin. A shop could let a kiosk download updates during the day and reserve installation and restart for after closing.
+
+The window uses local device time. Work can continue past the end, and an expired deadline and grace period can override the schedule. On a pilot kiosk, compare actual restart times with opening hours. Check the [supported Windows builds and policy interactions](https://learn.microsoft.com/en-us/intune/device-updates/maintenance-windows) first.
+
+### Remote Help adds diagnostics for attended Windows sessions
+
+Microsoft is [rolling out diagnostic reports](https://learn.microsoft.com/en-us/intune/remote-help/start-session#attended-support) during attended support. A technician can ask to see device information and resource use. The user can decline and continue the session. Add a separate consent step to the support script and check availability in your tenant before demonstrating it.
+
+## Changes
+
+### The macOS agent checks in more often
+
+In [Intune 2611](https://learn.microsoft.com/en-us/intune/whats-new/#increase-intune-management-agent-check-ins-on-macos), the regular check-in interval for the macOS management agent drops from roughly eight hours to one. During enrollment, the agent checks every three minutes for the first 15 minutes, then every 15 minutes for two hours. Update help desk guidance for newly assigned apps and scripts. Installation time still depends on the package and device.
+
+### Personal iPhones and iPads will default to web enrollment
+
+Microsoft [expects to change the default in early 2027](https://techcommunity.microsoft.com/blog/intunecustomersuccess/use-web-based-device-enrollment-for-byod-enrollment-on-iosipados/4576027) for new enrollment profiles and environments without a profile. Existing profiles keep their settings. Company Portal remains supported.
+
+Before updating employee instructions, pilot web enrollment with Microsoft Authenticator and the Microsoft Entra single sign-on extension configured for just-in-time registration.
+
+## Deprecations
+
+### January 15, 2027 · Windows enrollment discovery
+
+Microsoft will [end support for CNAME-based discovery](https://techcommunity.microsoft.com/blog/intunecustomersuccess/preparing-for-end-of-support-for-cname-auto-discovery-in-windows-mdm-only-enroll/4564973) for Windows MDM-only enrollment. The enrollment method remains supported, and devices already enrolled stay enrolled.
+
+| Your enrollment path | What to do |
+| --- | --- |
+| MDM-only enrollment relies on the `EnterpriseEnrollment` DNS alias | Test the flow on a spare device. Add Microsoft’s enrollment server address to the help desk guide in case users are prompted. |
+| Microsoft Entra join or hybrid join only | Confirm the documented flow uses that path. Microsoft expects no impact from this particular retirement. |
+
+### Intune has retired legacy Apple Setup Assistant authentication
+
+In the [October 2610 release](https://learn.microsoft.com/en-us/intune/whats-new/#setup-assistant-legacy-deprecation-for-apple-enrollment-profiles), Intune ended support for legacy Setup Assistant authentication in Apple Automated Device Enrollment profiles with user affinity. Intune switched those profiles to modern authentication. Already enrolled devices keep their enrollment. Replace any outdated setup screenshots before the next device handover.
+
+*The dates above refer to Microsoft’s announcements and rollout plans. Availability can vary by tenant.*
+{% endcapture %}
+{% include_relative _article.html %}
