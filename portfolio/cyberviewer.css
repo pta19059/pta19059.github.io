@@ -10,3 +10,8 @@
 .cv-scope ol { padding-left:1.35rem; margin:.2rem 0 0; color:#384352 }
 .cv-scope li + li { margin-top:.4rem }
 @media (max-width:31rem) { .cv-panel .paneltop { gap:.36rem } .cv-panel .paneltop small { letter-spacing:.06em } }
+
+.cv-links { display:flex; flex-wrap:wrap; gap:.65rem 1.15rem; align-items:center; }
+.cv-video-demo { margin:1.15rem 0 1.35rem; }
+.cv-video-demo video { display:block; width:100%; height:auto; aspect-ratio:16/9; border-radius:.8rem; background:#101a44; border:1px solid #d5deef; }
+.cv-video-demo figcaption { line-height:1.55; }

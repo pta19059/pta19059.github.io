@@ -8,7 +8,7 @@
   <title>CyberViewer case study | Stefano Sguotti</title>
   <link rel="icon" href="media/cyberviewer-icon.png?v=blue-1" type="image/png">
   <link rel="stylesheet" href="style.css?v=kibo-20261212">
-  <link rel="stylesheet" href="cyberviewer.css?v=1">
+  <link rel="stylesheet" href="cyberviewer.css?v=2">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -28,7 +28,7 @@
           <h1>CyberViewer</h1>
           <p class="lead">A desktop security companion for TeamViewer access.</p>
           <p>CyberViewer is designed to query the TeamViewer Web API directly every five minutes while the desktop app is running. It brings unusual access activity and permission changes to a technician’s attention, with source records and a clear statement of what needs checking.</p>
-          <a class="read media-jump" href="#triage-example">Try a simulated review</a>
+          <div class="cv-links"><a class="read media-jump" href="#desktop-demo">Watch the desktop concept</a><a class="read media-jump" href="#triage-example">Try a simulated review</a></div>
           <div class="tech">TeamViewer Web API · Read-only monitoring · Human review</div>
         </div>
         <figure><div class="art cv-art" aria-hidden="true"><div class="artframe"><div class="darkpanel cv-panel">
@@ -40,6 +40,18 @@
       </div>
     </section>
     <div class="storywrap">
+      <section class="story" id="desktop-demo">
+        <div class="eyebrow">Desktop prototype · Browser interaction concept</div>
+        <h2>From the desktop to the TeamViewer console</h2>
+        <figure class="cv-video-demo">
+          <video controls playsinline preload="none" width="1440" height="810" poster="media/cyberviewer-console-preview.webp" aria-label="CyberViewer desktop and browser interaction concept" aria-describedby="cv-video-caption">
+            <source src="media/cyberviewer-console-demo.mp4" type="video/mp4">
+            <a href="media/cyberviewer-console-demo.mp4">Open the MP4 demo</a>
+          </video>
+          <figcaption class="cv-caption" id="cv-video-caption">12-second animation. The borderless mascot moves into the lower-right corner of a redacted TeamViewer console. Its eyes follow the chat cursor and blink as the user types. The browser overlay and typing animation are design concepts, not a released TeamViewer integration.</figcaption>
+        </figure>
+        <p>In the desktop prototype, a draggable mascot opens or hides the chat with a click. Hiding the chat or dashboard does not stop API checks or enabled reports. Exiting CyberViewer stops both. The app must remain running on an awake PC; it is not a background Windows service.</p>
+      </section>
       <section class="story">
         <h2>The problem</h2>
         <p class="big">An unfamiliar remote session could be routine maintenance or a problem worth investigating. The technician needs to know which account connected, which endpoint was involved and whether there was a matching authorization.</p>
@@ -47,7 +59,7 @@
       <section class="story">
         <h2>Design decisions</h2>
         <div class="decisions">
-          <div><h3>Review evidence at a predictable cadence</h3><p>The companion is designed to pull authorized audit events and recorded outgoing connections directly from TeamViewer, without a manual export. The five-minute cycle runs while the app is open. If it is closed or offline, no fresh records are collected. CyberViewer does not scan networks, start remote sessions or change permissions.</p></div>
+          <div><h3>Review evidence at a predictable cadence</h3><p>The companion is designed to pull authorized audit events and recorded outgoing connections directly from TeamViewer, without a manual export. The five-minute cycle runs while the desktop process is running and the PC is awake. Closing the chat does not stop it; exiting the app or losing connectivity stops fresh collection. CyberViewer does not scan networks, start remote sessions or change permissions.</p></div>
           <div><h3>Show why a signal was flagged</h3><p>A finding should name the event, timestamp and source record. A missing matching approval is marked as a gap in the available evidence, not proof that approval was never granted.</p></div>
           <div><h3>Let the technician decide</h3><p>A technician reviews the underlying events and decides whether to verify, dismiss or escalate. CyberViewer does not confirm attacks, terminate sessions or take containment actions.</p></div>
         </div>
@@ -60,7 +72,7 @@
         <h2>Schedule a connection digest</h2>
         <div class="cv-scope">
           <p>Ask CyberViewer to email a digest daily or weekly. The app interprets the schedule locally without the model and asks the technician to confirm the recurrence, recipient, time and time zone. Sending requires a separately configured SMTP mail server and manual activation each desktop session.</p>
-          <p>The email includes aggregate counts from the latest completed, checked window of outgoing connection reports and gives the exact UTC range. It contains no raw logs or identifiers. Delivery is skipped if the source is stale or incomplete. The app must be awake and running; missed runs are not replayed. Scheduling and delivery were tested with simulated API responses and a mock mail server, not a live tenant or mailbox.</p>
+          <p>The email includes aggregate counts from the latest completed, checked window of outgoing connection reports and gives the exact UTC range. It contains no raw logs or identifiers. Delivery is skipped if the source is stale or incomplete. The app must be running and the PC awake; missed runs are not replayed. Scheduling and delivery were tested with simulated API responses and a mock mail server, not a live tenant or mailbox.</p>
         </div>
       </section>
       <section class="lab cv-lab" id="triage-example">
@@ -76,7 +88,7 @@
       <section class="story">
         <h2>Scope and next steps</h2>
         <div class="cv-scope">
-          <p class="big">The desktop prototype uses synthetic API responses for its demo. Live tenant validation is pending.</p>
+          <p class="big">The desktop prototype was tested with synthetic data and mocked services. Native Windows and live tenant validation are pending.</p>
           <p>The <a class="cv-inline-link" href="https://webapi.teamviewer.com/api/v1/docs/index#/">TeamViewer Web API</a> supplies two kinds of records: <code>POST /api/v2/EventLogging</code> is a read-only query for available audit events, and <code>GET /api/v1/reports/connections</code> returns available historical outgoing connection reports. These reports do not list sessions currently in progress.</p>
           <p>A live pilot requires an appropriately scoped credential entered locally, explicit authorization, and applicable TeamViewer licensing and logging settings. A missing event can reflect coverage or reporting delays. The polling interval is not a detection guarantee.</p>
           <p>CyberViewer is an independent project. It is not a TeamViewer or OpenAI product and is not affiliated with or endorsed by either company.</p>
