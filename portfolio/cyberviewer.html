@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f9f6">
+  <meta name="description" content="CyberViewer is an independent desktop security project for reviewing TeamViewer access and permission events.">
+  <title>CyberViewer case study | Stefano Sguotti</title>
+  <link rel="icon" href="media/cyberviewer-icon.png" type="image/png">
+  <link rel="stylesheet" href="style.css?v=kibo-20261212">
+  <link rel="stylesheet" href="cyberviewer.css?v=1">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div id="top"></div>
+  <header class="mast">
+    <div class="wrap bar">
+      <a class="brand" href="index.html" aria-label="Stefano Sguotti, portfolio home"><span class="monogram" aria-hidden="true">ss</span><strong>Stefano Sguotti</strong></a>
+      <nav aria-label="Primary"><a href="index.html#work">Work</a><a href="index.html#approach">Approach</a></nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="wrap studyhero">
+      <a class="back" href="index.html#work">All case studies</a>
+      <div class="studygrid">
+        <div>
+          <div class="eyebrow">Desktop security triage · Prototype in development</div>
+          <h1>CyberViewer</h1>
+          <p class="lead">A desktop security companion for TeamViewer access.</p>
+          <p>CyberViewer is designed to review authorized log data every five minutes and bring unusual sessions, access decisions and permission changes to a technician’s attention. Each finding explains what was observed and what still needs checking.</p>
+          <a class="read media-jump" href="#triage-example">Try a simulated review</a>
+          <div class="tech">Read-only monitoring · Human review · Synthetic scenarios</div>
+        </div>
+        <figure><div class="art cv-art" aria-hidden="true"><div class="artframe"><div class="darkpanel cv-panel">
+  <div class="paneltop"><img class="cv-icon" src="media/cyberviewer-icon.png" alt="" width="42" height="42"><span>CyberViewer</span><small>SIMULATED</small></div>
+  <div class="consoleline"><span>Review cadence</span><b>Every 5 min</b></div>
+  <div class="consoleline"><span>Latest observation</span><b>Access needs review</b></div>
+  <div class="consoleline"><span>Device actions</span><b>None</b></div>
+</div></div></div><figcaption class="cv-caption">Illustration of the companion’s review panel, using simulated data.</figcaption></figure>
+      </div>
+    </section>
+    <div class="storywrap">
+      <section class="story">
+        <h2>The problem</h2>
+        <p class="big">An unfamiliar remote session could be routine maintenance or a problem worth investigating. The technician needs to know which account connected, which endpoint was involved and whether there was a matching authorization.</p>
+      </section>
+      <section class="story">
+        <h2>Design decisions</h2>
+        <div class="decisions">
+          <div><h3>Review evidence at a predictable cadence</h3><p>The desktop companion is designed to review newly available records every five minutes while running. The check uses logs the operator is authorized to read. It does not scan networks, start remote sessions or change permissions.</p></div>
+          <div><h3>Show why a signal was flagged</h3><p>A finding should name the event, timestamp and source record. A missing matching approval is marked as a gap in the available evidence, not proof that approval was never granted.</p></div>
+          <div><h3>Let the technician decide</h3><p>A technician reviews the underlying events and decides whether to verify, dismiss or escalate. CyberViewer does not confirm attacks, terminate sessions or take containment actions.</p></div>
+        </div>
+      </section>
+      <section class="lab cv-lab" id="triage-example">
+        <div class="eyebrow">Interactive example · fictional data</div>
+        <h2>Would you escalate this session?</h2>
+        <p>At 21:14 UTC, a remote session on a demo endpoint appears outside its usual support hours. A permissions change is recorded at 21:09 UTC. Choose how much evidence you have.</p>
+        <div class="scenario">
+          <details name="scenario" open><summary>A matching maintenance approval is available</summary><div class="answer"><strong>Verify the match</strong><p>Check that the authorization covers the account, device, timing and operation. The timestamps alone do not link the permissions change to the session.</p></div></details>
+          <details name="scenario"><summary>No matching approval is visible</summary><div class="answer"><strong>Flag for analyst review</strong><p>Show the two source events and mark authorization as unverified. Ask the technician to check the maintenance schedule and approval records before escalating.</p></div></details>
+          <details name="scenario"><summary>The event source is stale or unavailable</summary><div class="answer"><strong>Report incomplete coverage</strong><p>Show when the data was last refreshed. A quiet screen is not evidence that no incident occurred.</p></div></details>
+        </div>
+      </section>
+      <section class="story">
+        <h2>Scope and next steps</h2>
+        <div class="cv-scope">
+          <p class="big">The initial scope is a desktop prototype and a synthetic review workflow. It has not been validated against production TeamViewer data.</p>
+          <p>A live pilot would use <a class="cv-inline-link" href="https://www.teamviewer.com/en-us/global/support/knowledge-base/teamviewer-tensor/security/auditability-event-log/">TeamViewer Auditability / Event Log</a> only with explicit authorization and suitable licensing, configuration and permissions. Missing events can reflect source coverage or delays. Five minutes is the intended polling cadence, not a detection guarantee.</p>
+          <p>CyberViewer is an independent project. It is not a TeamViewer or OpenAI product and is not affiliated with or endorsed by either company.</p>
+        </div>
+      </section>
+    </div>
+    <aside class="next"><div class="wrap"><span>Next case study</span><a href="session-insights.html">Session Insights</a></div></aside>
+  </main>
+  <footer><div class="wrap end"><strong>Stefano Sguotti</strong><span>Solutions Engineering Portfolio</span><a href="#top">Back to top</a></div></footer>
+</body>
+</html>

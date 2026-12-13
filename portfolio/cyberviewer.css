@@ -1,0 +1,12 @@
+.cv-art { --tint:#dce7ff; color:#253f9f }
+.cv-panel .paneltop { display:flex; align-items:center; gap:.55rem; }
+.cv-panel .paneltop small { margin-left:auto; color:#bcd1ff; font-size:.58rem; letter-spacing:.12em }
+.cv-icon { width:2.55rem; height:2.55rem; object-fit:contain; flex:none; border-radius:.72rem; }
+.cv-lab { --tint:#e1e9fb }
+.cv-inline-link { text-decoration:underline; text-underline-offset:.2em }
+.cv-caption { color:var(--muted); font-size:.82rem; padding:.7rem 0 0 }
+.cv-scope { display:grid; gap:.6rem; }
+.cv-scope h3 { margin-top:.4rem }
+.cv-scope ol { padding-left:1.35rem; margin:.2rem 0 0; color:#384352 }
+.cv-scope li + li { margin-top:.4rem }
+@media (max-width:31rem) { .cv-panel .paneltop { gap:.36rem } .cv-panel .paneltop small { letter-spacing:.06em } }
