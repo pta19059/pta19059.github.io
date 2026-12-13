@@ -24,12 +24,12 @@
       <a class="back" href="index.html#work">All case studies</a>
       <div class="studygrid">
         <div>
-          <div class="eyebrow">Desktop security triage · Prototype in development</div>
+          <div class="eyebrow">Desktop security triage · API polling prototype</div>
           <h1>CyberViewer</h1>
           <p class="lead">A desktop security companion for TeamViewer access.</p>
-          <p>The prototype is designed to re-read an authorized, locally exported TeamViewer Event Log CSV every five minutes and bring unusual sessions, access decisions and permission changes to a technician’s attention. Each finding explains what was observed and what still needs checking.</p>
+          <p>CyberViewer is designed to query the TeamViewer Web API directly every five minutes while the desktop app is running. It brings unusual access activity and permission changes to a technician’s attention, with source records and a clear statement of what needs checking.</p>
           <a class="read media-jump" href="#triage-example">Try a simulated review</a>
-          <div class="tech">Read-only monitoring · Human review · Synthetic scenarios</div>
+          <div class="tech">TeamViewer Web API · Read-only monitoring · Human review</div>
         </div>
         <figure><div class="art cv-art" aria-hidden="true"><div class="artframe"><div class="darkpanel cv-panel">
   <div class="paneltop"><picture class="cv-icon"><source media="(prefers-reduced-motion: no-preference)" srcset="media/cyberviewer-icon-animated.gif" type="image/gif"><img class="cv-icon" src="media/cyberviewer-icon.png?v=blue-1" alt="" width="42" height="42"></picture><span>CyberViewer</span><small>SIMULATED</small></div>
@@ -47,7 +47,7 @@
       <section class="story">
         <h2>Design decisions</h2>
         <div class="decisions">
-          <div><h3>Review evidence at a predictable cadence</h3><p>The companion is designed to check the selected local CSV every five minutes while running. It never refreshes that export itself, so findings are only as current as the file. It does not connect to a tenant, scan networks, start remote sessions or change permissions.</p></div>
+          <div><h3>Review evidence at a predictable cadence</h3><p>The companion is designed to pull authorized audit events and recorded outgoing connections directly from TeamViewer, without a manual export. The five-minute cycle runs while the app is open. If it is closed or offline, no fresh records are collected. CyberViewer does not scan networks, start remote sessions or change permissions.</p></div>
           <div><h3>Show why a signal was flagged</h3><p>A finding should name the event, timestamp and source record. A missing matching approval is marked as a gap in the available evidence, not proof that approval was never granted.</p></div>
           <div><h3>Let the technician decide</h3><p>A technician reviews the underlying events and decides whether to verify, dismiss or escalate. CyberViewer does not confirm attacks, terminate sessions or take containment actions.</p></div>
         </div>
@@ -65,8 +65,9 @@
       <section class="story">
         <h2>Scope and next steps</h2>
         <div class="cv-scope">
-          <p class="big">The initial scope is a desktop prototype and a synthetic review workflow. It has not been validated against production TeamViewer data.</p>
-          <p>A future live pilot would evaluate <a class="cv-inline-link" href="https://www.teamviewer.com/en-us/global/support/knowledge-base/teamviewer-tensor/security/auditability-event-log/">TeamViewer Auditability / Event Log</a> only with explicit authorization and suitable licensing, configuration and permissions. Missing events can reflect source coverage or delays. Five minutes is the intended polling cadence, not a detection guarantee.</p>
+          <p class="big">The desktop prototype uses synthetic API responses for its demo. Live tenant validation is pending.</p>
+          <p>The <a class="cv-inline-link" href="https://webapi.teamviewer.com/api/v1/docs/index#/">TeamViewer Web API</a> supplies two kinds of records: <code>POST /api/v2/EventLogging</code> is a read-only query for available audit events, and <code>GET /api/v1/reports/connections</code> returns available historical outgoing connection reports. These reports do not list sessions currently in progress.</p>
+          <p>A live pilot requires an appropriately scoped credential entered locally, explicit authorization, and applicable TeamViewer licensing and logging settings. A missing event can reflect coverage or reporting delays. The polling interval is not a detection guarantee.</p>
           <p>CyberViewer is an independent project. It is not a TeamViewer or OpenAI product and is not affiliated with or endorsed by either company.</p>
         </div>
       </section>
