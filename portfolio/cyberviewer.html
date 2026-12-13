@@ -54,7 +54,14 @@
       </section>
       <section class="story" id="agent-chat">
         <h2>Ask CyberViewer about an alert</h2>
-        <p>In the desktop chat, a technician can ask why an alert appeared, what evidence is missing or what to check next. Chat defaults to local, rule-based guidance. In optional OpenAI mode, the technician reviews and approves each outgoing request. The preview shows the screened question, up to four recent messages from that conversation and summary counts, fixed rule labels and source status. The app does not attach TeamViewer records. The model cannot query TeamViewer, run commands or make changes. The workflow was tested with simulated data and responses.</p>
+        <p>In the desktop chat, a technician can ask why an alert appeared, what evidence is missing or what to check next. Chat defaults to local, rule-based guidance. In optional OpenAI mode, the technician reviews and approves each outgoing request. The preview shows the screened question, up to four recent messages from that conversation and summary counts, fixed rule labels and source status. The app does not attach TeamViewer records. The optional model defaults to GPT‑6.3 Astra, with GPT‑6.2 Sol as a configurable alternative subject to API project access. The model cannot query TeamViewer, run commands or make changes. The workflow was tested with simulated data and responses.</p>
+      </section>
+      <section class="story" id="scheduled-digest">
+        <h2>Schedule a connection digest</h2>
+        <div class="cv-scope">
+          <p>Ask CyberViewer to email a digest daily or weekly. The app interprets the schedule locally without the model and asks the technician to confirm the recurrence, recipient, time and time zone. Sending requires a separately configured SMTP mail server and manual activation each desktop session.</p>
+          <p>The email includes aggregate counts from the latest completed, checked window of outgoing connection reports and gives the exact UTC range. It contains no raw logs or identifiers. Delivery is skipped if the source is stale or incomplete. The app must be awake and running; missed runs are not replayed. Scheduling and delivery were tested with simulated API responses and a mock mail server, not a live tenant or mailbox.</p>
+        </div>
       </section>
       <section class="lab cv-lab" id="triage-example">
         <div class="eyebrow">Interactive example · fictional data</div>
