@@ -27,7 +27,7 @@
           <div class="eyebrow">Desktop security triage · Prototype in development</div>
           <h1>CyberViewer</h1>
           <p class="lead">A desktop security companion for TeamViewer access.</p>
-          <p>CyberViewer is designed to review authorized log data every five minutes and bring unusual sessions, access decisions and permission changes to a technician’s attention. Each finding explains what was observed and what still needs checking.</p>
+          <p>The prototype is designed to re-read an authorized, locally exported TeamViewer Event Log CSV every five minutes and bring unusual sessions, access decisions and permission changes to a technician’s attention. Each finding explains what was observed and what still needs checking.</p>
           <a class="read media-jump" href="#triage-example">Try a simulated review</a>
           <div class="tech">Read-only monitoring · Human review · Synthetic scenarios</div>
         </div>
@@ -47,7 +47,7 @@
       <section class="story">
         <h2>Design decisions</h2>
         <div class="decisions">
-          <div><h3>Review evidence at a predictable cadence</h3><p>The desktop companion is designed to review newly available records every five minutes while running. The check uses logs the operator is authorized to read. It does not scan networks, start remote sessions or change permissions.</p></div>
+          <div><h3>Review evidence at a predictable cadence</h3><p>The companion is designed to check the selected local CSV every five minutes while running. It never refreshes that export itself, so findings are only as current as the file. It does not connect to a tenant, scan networks, start remote sessions or change permissions.</p></div>
           <div><h3>Show why a signal was flagged</h3><p>A finding should name the event, timestamp and source record. A missing matching approval is marked as a gap in the available evidence, not proof that approval was never granted.</p></div>
           <div><h3>Let the technician decide</h3><p>A technician reviews the underlying events and decides whether to verify, dismiss or escalate. CyberViewer does not confirm attacks, terminate sessions or take containment actions.</p></div>
         </div>
@@ -66,7 +66,7 @@
         <h2>Scope and next steps</h2>
         <div class="cv-scope">
           <p class="big">The initial scope is a desktop prototype and a synthetic review workflow. It has not been validated against production TeamViewer data.</p>
-          <p>A live pilot would use <a class="cv-inline-link" href="https://www.teamviewer.com/en-us/global/support/knowledge-base/teamviewer-tensor/security/auditability-event-log/">TeamViewer Auditability / Event Log</a> only with explicit authorization and suitable licensing, configuration and permissions. Missing events can reflect source coverage or delays. Five minutes is the intended polling cadence, not a detection guarantee.</p>
+          <p>A future live pilot would evaluate <a class="cv-inline-link" href="https://www.teamviewer.com/en-us/global/support/knowledge-base/teamviewer-tensor/security/auditability-event-log/">TeamViewer Auditability / Event Log</a> only with explicit authorization and suitable licensing, configuration and permissions. Missing events can reflect source coverage or delays. Five minutes is the intended polling cadence, not a detection guarantee.</p>
           <p>CyberViewer is an independent project. It is not a TeamViewer or OpenAI product and is not affiliated with or endorsed by either company.</p>
         </div>
       </section>
