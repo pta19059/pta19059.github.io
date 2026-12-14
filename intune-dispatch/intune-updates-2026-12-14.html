@@ -1,0 +1,64 @@
+---
+layout: null
+dispatch_article: true
+permalink: /intune-dispatch/intune-updates-2026-12-14/
+published_on: "2026-12-14"
+title: "Microsoft Intune — new capabilities, changes and deprecations"
+headline: "Microsoft Intune — new capabilities, changes and deprecations"
+archive_title: "Five-digit Windows revisions, the setup skip timer and Apple app self-service"
+description: "Check Intune compliance limits after the December Windows update, choose when users can skip setup updates and make optional iPhone and iPad apps visible."
+release: "Issue 02"
+minutes: 2
+cover: intune-briefing.jpg
+illustration: intune-devices.svg
+cover_alt: "A managed laptop and phone with an app deployment checklist, an update indicator and a support deadline."
+highlights:
+  - icon: new
+    title: "New capabilities"
+    text: "Check when Windows setup offers Skip and which Apple apps can appear in Company Portal."
+    anchor: new-capabilities
+  - icon: changes
+    title: "Changes"
+    text: "Find Intune rules that could flag a patched Windows 11 PC as noncompliant."
+    anchor: changes
+  - icon: deadline
+    title: "Deprecations"
+    text: "No new Intune deprecation was verified this week."
+    anchor: deprecations
+---
+{% capture body %}
+A Windows 11 PC can install December’s security update and immediately fall outside its Intune compliance range. If your maximum OS version ends in `.9999`, check that rule before the next deployment wave.
+
+## New capabilities
+
+### Windows setup gets a configurable skip timer
+
+For Windows 11 deployments that [install quality updates during enrollment](https://learn.microsoft.com/en-us/intune/device-enrollment/windows/setup-status-page), admins can choose when users see **Skip** during the out-of-box experience (OOBE). [Microsoft’s December 10 guidance](https://techcommunity.microsoft.com/blog/windows-itpro-blog/configure-windows-quality-update-experience-during-oobe/4580795) describes a device policy introduced with the November 2026 non-security update.
+
+Check **System > OOBE** in the Intune settings catalog for supported Windows 11 devices running 24H2 or later. The [timer](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-system#configureoobeupdatesskiptimer) defaults to 10 minutes after the update process starts. You can show the option immediately or after 15, 20, 30, 45 or 60 minutes.
+
+The timer cannot disable the skip option. If handover requires a patched device, verify the installed build before release. Critical driver installation or regional restrictions can delay the prompt.
+
+### Optional iPhone and iPad apps come to Company Portal
+
+On [December 10, Microsoft announced](https://techcommunity.microsoft.com/blog/intunecustomersuccess/introducing-the-new-ddm-available-app-experience-in-microsoft-intune/4580816) self-service installation for volume-purchased (VPP) and line-of-business apps managed through Apple’s declarative device management (DDM). Intune [listed support the week of November 30](https://learn.microsoft.com/en-us/intune/whats-new/#install-available-declarative-vpp-and-lob-apps-in-company-portal).
+
+For enrolled devices on iOS or iPadOS 18 or later, assign the app to a user group as **Available for enrolled devices**. If the app is missing from the Apps tab, check **Company Portal itself**. Intune must manage it through DDM too.
+
+For a VPP pilot, [Microsoft recommends a new token](https://learn.microsoft.com/en-us/intune/app-management/deployment/manage-vpp-apple#can-i-upload-an-existing-vpp-token-to-migrate-it-to-ddm). Migrating an existing token to DDM removes its available app assignments. Keep [line-of-business apps that depend on Intune app configuration policies](https://learn.microsoft.com/en-us/intune/app-management/deployment/add-lob-ios) on MDM.
+
+## Changes
+
+### Windows 11 security updates cross the four-digit limit
+
+On December 8, 2026, [KB5135566](https://support.microsoft.com/en-us/servicing/os/windows-11/2026/12/kb5135566-windows-11-24h2-25h2-26h2-security-update) brought revision **10248** to Windows 11 24H2, 25H2 and 26H2. A 25H2 device running `10.0.26200.10248` now exceeds a maximum of `10.0.26200.9999`.
+
+Review **Maximum OS version** and **Valid operating system builds** in [Intune Windows compliance policies](https://learn.microsoft.com/en-us/intune/device-security/compliance/ref-windows-settings#operating-system-version). If the intent is to allow every revision of 25H2, the valid build range can end at `10.0.26200.65535`. Keep deliberate patch limits in place.
+
+Check enrollment restrictions, assignment filters and scripts for the same four-digit assumption. Windows Update policies need no change for this reason.
+
+## Deprecations
+
+No new Intune deprecation was verified this week.
+{% endcapture %}
+{% include_relative _article.html %}
