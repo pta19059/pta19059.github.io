@@ -1,0 +1,68 @@
+---
+layout: null
+dispatch_article: true
+permalink: /intune-dispatch/intune-updates-2026-12-21/
+published_on: "2026-12-21"
+title: "Microsoft Intune — new capabilities, changes and deprecations"
+headline: "Microsoft Intune — new capabilities, changes and deprecations"
+archive_title: "Restricted Windows apps, eSIM reporting and Android shift handovers"
+description: "How a restricted MSI can affect access to work resources, where to find failed eSIM installs and what to check before automating Android sign-out."
+release: "Issue 03"
+minutes: 2
+cover: intune-briefing.jpg
+illustration: intune-devices.svg
+cover_alt: "A managed laptop and phone with an app deployment checklist, an update indicator and a support deadline."
+highlights:
+  - icon: new
+    title: "New capabilities"
+    text: "See how Windows software compliance works and find eSIM deployment failures across a tenant."
+    anchor: new-capabilities
+  - icon: changes
+    title: "Changes"
+    text: "Review Android sign-out triggers and prepare for per-app Windows privacy controls."
+    anchor: changes
+  - icon: deadline
+    title: "Deprecations"
+    text: "No new Intune deprecation was verified this week."
+    anchor: deprecations
+---
+{% capture body %}
+A Windows app can install successfully and still leave a user unable to open a work resource. If its MSI product code appears in an Intune software compliance policy, the next compliance check could flag the device.
+
+In its [December 16 roundup](https://techcommunity.microsoft.com/blog/microsoftintuneblog/what%E2%80%99s-new-in-microsoft-intune-%E2%80%93-december/4537398), Microsoft confirmed two different rollout stages. Windows software compliance is rolling out in public preview. Android Enterprise local actions are generally available.
+
+## New capabilities
+
+### Restricted Windows apps can affect device compliance
+
+Following the [November 17 Ignite announcement](https://techcommunity.microsoft.com/blog/microsoftintuneblog/what%E2%80%99s-new-in-microsoft-intune-at-microsoft-ignite/4570003), admins can now start using [software compliance policies](https://learn.microsoft.com/en-us/intune/device-security/compliance/software-compliance-policy-windows) as the preview reaches their tenants. The policy checks enrolled Windows 10 and 11 devices for restricted software. Admins can enter an MSI product code or import definitions from a JSON file.
+
+**What changes for users?** If the device becomes noncompliant, a Microsoft Entra Conditional Access policy requiring a compliant device can block access to protected resources. This requires Entra ID P1 or P2. Removing the restricted app can trigger a fresh compliance check.
+
+Before assigning the policy broadly, compare restricted product codes with your approved packages. Review the grace period and which resources require compliance. Check that users have a way to remove the app and request a new compliance check.
+
+### Intune adds a tenant-wide view of Windows eSIM deployments
+
+In the [week of December 14](https://learn.microsoft.com/en-us/intune/whats-new/#report-tenant-wide-esim-profile-status-with-microsoft-graph-beta-), Microsoft introduced **read-only reporting through Microsoft Graph beta**. Each device record includes its eSIM profiles, installation states and reported download or installation errors.
+
+For a cellular laptop rollout, use `GET /deviceManagement/deviceESimStatuses` on Graph beta to group failures by stage before escalating them. The endpoint cannot modify or reinstall a profile.
+
+## Changes
+
+### Android Enterprise local actions reach general availability
+
+Intune [first listed local actions in service release 2611](https://learn.microsoft.com/en-us/intune/whats-new/#automate-tasks-with-local-actions-on-android-enterprise-devices) for fully managed and dedicated devices. At shift change, connecting a device to its charger can now trigger global sign-out through Managed Home Screen.
+
+Check [how Intune detects power events](https://learn.microsoft.com/en-us/intune/device-configuration/templates/configure-local-actions-android) and confirm which business apps support global sign-out. Before making docking the final step of a shift, verify that the next worker cannot reopen the previous user’s session.
+
+### Windows desktop privacy controls are still in Insider preview
+
+On [December 17](https://techcommunity.microsoft.com/blog/windows-itpro-blog/get-ready-for-per-app-camera-microphone-and-location-controls/4583436), Microsoft outlined plans to expand per-app camera, microphone and location controls for unpackaged Win32 apps beyond Windows Insider. It gave no firm general availability date.
+
+For Windows 11 24H2 and later, [Intune policies](https://learn.microsoft.com/en-us/windows/client-management/manage-desktop-app-privacy-access) identify signed desktop apps by a Windows-generated namespace. Unsigned apps share one rule per capability. A signing change can break an existing policy match. Before an upgrade, check the namespace of the executable that actually requests access, including any helper process.
+
+## Deprecations
+
+No new Intune deprecation was verified this week.
+{% endcapture %}
+{% include_relative _article.html %}
