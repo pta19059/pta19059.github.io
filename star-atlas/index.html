@@ -6,11 +6,22 @@
   <meta name="theme-color" content="#0c1012">
   <meta name="description" content="Browse GitHub repositories with at least 10,000 stars across AI, machine learning, AI agents, security and application modernisation. Updated monthly.">
   <title>Star Atlas · GitHub’s 10K+ Club</title>
+  <link rel="canonical" href="https://pta19059.github.io/star-atlas/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Star Atlas">
+  <meta property="og:url" content="https://pta19059.github.io/star-atlas/">
+  <meta property="og:title" content="Star Atlas · GitHub’s 10K+ Club">
+  <meta property="og:description" content="Explore GitHub projects with 10,000+ stars in AI, machine learning, AI agents, security and app modernisation. Updated monthly.">
+  <meta property="og:image" content="https://pta19059.github.io/star-atlas/star-atlas.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Star Atlas — The 10K+ Club. A green and teal dotted planet with orbiting stars.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="atlas.css">
-  <script defer src="sky.js"></script>
-  <script defer src="atlas.js"></script>
+  <link rel="stylesheet" href="atlas.css?v=2">
+  <script defer src="sky.js?v=2"></script>
+  <script defer src="atlas.js?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#search">Skip to search</a>
@@ -28,11 +39,20 @@
     </div>
   </header>
   <section class="sky" aria-labelledby="heading">
-    <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="sky-art" aria-hidden="true">
+      <canvas id="sky"></canvas>
+      <div id="lights"></div>
+    </div>
     <div class="wrap intro">
       <h1 id="heading">The <em>10K+</em> Club</h1>
       <p>Explore GitHub repositories with 10,000+ stars.</p>
       <div class="snapshot"><span><i data-icon="repo"></i><b id="total">…</b> repositories</span><span class="date"><i data-icon="cycle"></i><span id="date">Monthly updates</span></span></div>
+      <button id="motion" type="button" aria-label="Pause sky animation" hidden>
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path class="pause" d="M5 4h3.4v12H5zM11.6 4H15v12h-3.4z"/>
+          <path class="play" d="M6 3.5 16 10 6 16.5Z"/>
+        </svg>
+      </button>
     </div>
   </section>
   <main class="wrap" id="catalog">

@@ -35,6 +35,15 @@ const pressed=(button,on)=>{button.setAttribute('aria-pressed',String(on))}
 const perPage=24, bookmarks=new Set([getItem('saved')].flat().filter(Number.isInteger))
 let items=[], saved=false, view=getItem('view')==='list'?'list':'grid', category='all', page=1, timer
 const query=$('search'), language=$('language'), order=$('sort'), results=$('results')
+const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')
+function revealCards(){
+  if(reducedMotion?.matches || !results.animate)return
+  const cards=Array.from(results.children).slice(0,6)
+  cards.forEach((card,i)=>card.animate(
+    [{opacity:.36,translate:'0 6px'},{opacity:1,translate:'0 0'}],
+    {duration:220,delay:i*21,fill:'backwards',easing:'cubic-bezier(.16,.76,.35,1)'}
+  ))
+}
 const normalize=s=>s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[-_]/g,' ')
 function notify(message){
   clearTimeout(timer)
@@ -124,7 +133,7 @@ function render(){
   pagination(pages)
   syncURL()
 }
-function start(){page=1;render()}
+function start(event){page=1;render();if(event?.type!=='input')revealCards()}
 function reset(toSaved){
   saved=toSaved;category='all';language.value='';query.value='';order.value='stars'
   start();$('categories').scrollLeft=0
@@ -153,11 +162,12 @@ function setup(data){
   page=Math.max(1,parseInt(params.get('page'),10)||1)
   bookmarkCount()
   render()
+  revealCards()
   if(category!=='all')$('categories').querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'})
   query.oninput=start;language.onchange=start;order.onchange=start
   $('explore').onclick=()=>reset(false);$('saved').onclick=()=>reset(true)
   $('reset').onclick=()=>reset(saved)
-  for(const v of ['grid','list'])$(v).onclick=()=>{view=v;setItem('view',v);render()}
+  for(const v of ['grid','list'])$(v).onclick=()=>{if(view===v)return;view=v;setItem('view',v);render();revealCards()}
   $('categories').onclick=e=>{
     const b=e.target.closest('button')
     if(!b)return
@@ -174,6 +184,13 @@ function setup(data){
     const persisted=setItem('saved',[...bookmarks])
     bookmarkCount()
     pressed(b,adding);b.title=buttonLabel(r);b.setAttribute('aria-label',b.title)
+    if(!saved && !reducedMotion?.matches){
+      b.querySelector('svg').animate?.([
+        {transform:'scale(1)'},{transform:'scale(.76)',offset:.22},
+        {transform:adding?'scale(1.25) rotate(-8deg)':'scale(1.1)',offset:.58},
+        {transform:'scale(1)'}
+      ],{duration:320,easing:'ease-out'})
+    }
     if(saved)render()
     notify(!persisted?'Browser storage unavailable. Changes last for this visit.':adding?'Saved to this browser':'Removed from saved')
   }
@@ -182,6 +199,7 @@ function setup(data){
     if(!button||button.disabled)return
     page=Number(button.dataset.page)
     render();$('catalog').scrollIntoView({block:'start'})
+    revealCards()
     results.querySelector('a')?.focus({preventScroll:true})
   }
 }
