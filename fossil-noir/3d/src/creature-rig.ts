@@ -37,7 +37,7 @@ function batchJoint(group:THREE.Group){
  }
 }
 
-export function buildCreatureRig(kind:EnemyKind,mount:boolean,material:Surface):CreatureRig {
+export function buildCreatureRig(kind:EnemyKind,mount:boolean,material:Surface,compact=false):CreatureRig {
  const root=new THREE.Group(),model=new THREE.Group(),pelvis=new THREE.Group(),chest=new THREE.Group(),neck=new THREE.Group(),head=new THREE.Group(),jaw=new THREE.Group();
  root.add(model);model.add(pelvis);pelvis.add(chest);chest.add(neck);neck.add(head);head.add(jaw);
  const rig:CreatureRig={root,model,pelvis,chest,neck,head,jaw,legs:[],arms:[],tail:[],kind,mount,distance:0,heading:0,previousX:0,previousZ:0,previousTime:0,previousAlive:true,initialized:false,walkStarted:false,motion:0,death:0,attackPose:0,turn:0,hipHeight:kind==='raptor'?1.02:1.025,stride:kind==='raptor'?1.65:kind==='brute'?1.3:1.24};
@@ -48,6 +48,7 @@ export function buildCreatureRig(kind:EnemyKind,mount:boolean,material:Surface):
   const m=new THREE.Mesh(geometry,material(color,emissive));m.position.set(...pos);parent.add(m);return m;
  };
  const box=(p:THREE.Group,pos:Point,size:Point,color:number,emissive=0)=>{
+  if(compact)return mesh(p,new THREE.BoxGeometry(...size),color,pos,emissive);
   // Small chamfers catch directional light on equipment instead of a cube edge.
   const [w,h,d]=size,r=Math.min(.025,w*.17,h*.17,d*.17),shape=new THREE.Shape();
   shape.moveTo(-w/2+r,-h/2+r);shape.lineTo(w/2-r,-h/2+r);shape.lineTo(w/2-r,h/2-r);shape.lineTo(-w/2+r,h/2-r);shape.closePath();
@@ -57,17 +58,19 @@ export function buildCreatureRig(kind:EnemyKind,mount:boolean,material:Surface):
   for(let i=0;i<posAttr.count;i++){const nx=Math.abs(normals.getX(i)),ny=Math.abs(normals.getY(i)),nz=Math.abs(normals.getZ(i));uv.setXY(i,nx>nz&&nx>ny?posAttr.getZ(i)/d+.5:posAttr.getX(i)/w+.5,ny>nz&&ny>nx?posAttr.getZ(i)/d+.5:posAttr.getY(i)/h+.5)}
   return mesh(p,geometry,color,pos,emissive);
  };
- const oval=(p:THREE.Group,pos:Point,size:Point,color:number)=>{const m=mesh(p,new THREE.SphereGeometry(1,16,10),color,pos);m.scale.set(...size);return m};
+ const oval=(p:THREE.Group,pos:Point,size:Point,color:number)=>{const m=mesh(p,new THREE.SphereGeometry(1,compact?(size[0]>.15?10:7):14,compact?(size[0]>.15?6:4):9),color,pos);m.scale.set(...size);return m};
  const segment=(p:THREE.Group,a:Point,b:Point,r1:number,r2:number,color:number,sides=12)=>{
+  if(compact)sides=Math.min(6,sides);
   const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.sub(start),length=delta.length();
   const geometry=new THREE.CylinderGeometry(r2,r1,length,sides,sides>=10?3:1),positions=geometry.getAttribute('position');
   if(sides>=10){for(let i=0;i<positions.count;i++){const t=clamp((positions.getY(i)+length/2)/Math.max(.001,length),0,1),swell=1+Math.sin(t*Math.PI)*.085;positions.setXYZ(i,positions.getX(i)*swell,positions.getY(i),positions.getZ(i)*swell)}geometry.computeVertexNormals();}
   const m=mesh(p,geometry,color);
   m.position.copy(start).addScaledVector(delta,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());return m;
  };
- const cone=(p:THREE.Group,pos:Point,radius:number,length:number,color:number,rx=0,rz=0)=>{const m=mesh(p,new THREE.ConeGeometry(radius,length,8),color,pos);m.rotation.set(rx,0,rz);return m};
+ const cone=(p:THREE.Group,pos:Point,radius:number,length:number,color:number,rx=0,rz=0)=>{const m=mesh(p,new THREE.ConeGeometry(radius,length,compact?5:8),color,pos);m.rotation.set(rx,0,rz);return m};
  const curved=(p:THREE.Group,points:Point[],radius:number,color:number,taper=true,steps=7)=>{
-  const curve=new THREE.CatmullRomCurve3(points.map(point=>new THREE.Vector3(...point))),frames=curve.computeFrenetFrames(steps,false),positions:number[]=[],uv:number[]=[],indices:number[]=[],sides=8;
+  if(compact)steps=Math.min(4,steps);
+  const curve=new THREE.CatmullRomCurve3(points.map(point=>new THREE.Vector3(...point))),frames=curve.computeFrenetFrames(steps,false),positions:number[]=[],uv:number[]=[],indices:number[]=[],sides=compact?4:8;
   for(let i=0;i<=steps;i++){
    const center=curve.getPointAt(i/steps),r=radius*(taper?Math.max(.018,1-i/steps):1);
    for(let side=0;side<=sides;side++){const a=side*TAU/sides,vertex=center.clone().addScaledVector(frames.normals[i],Math.cos(a)*r).addScaledVector(frames.binormals[i],Math.sin(a)*r);positions.push(vertex.x,vertex.y,vertex.z);uv.push(side/sides,i/steps)}
@@ -78,15 +81,21 @@ export function buildCreatureRig(kind:EnemyKind,mount:boolean,material:Surface):
  const joint=(parent:THREE.Group,pos:Point)=>{const group=new THREE.Group();group.position.set(...pos);parent.add(group);return group};
  // Connected sixteen-sided profiles form a coherent skull, throat and foot silhouette.
  const profile=(p:THREE.Group,rings:{z:number;y:number;x:number;h:number}[],color:number)=>{
-  const positions:number[]=[],uv:number[]=[],indices:number[]=[],sides=16;
-  for(let j=0;j<rings.length;j++)for(let i=0;i<sides;i++){const a=i*TAU/sides,r=rings[j];positions.push(Math.cos(a)*r.x,r.y+Math.sin(a)*r.h,r.z);uv.push(i/sides,j/(rings.length-1))}
+  const positions:number[]=[],uv:number[]=[],indices:number[]=[],sides=compact?(p===head?16:10):16;
+  for(let j=0;j<rings.length;j++)for(let i=0;i<sides;i++){const a=i*TAU/sides,r=rings[j];
+   const sy=Math.sin(a),cx=Math.cos(a);
+   // A broad, nearly flat palate and raised nasal arch, with defined cheek planes.
+   const skull=p===head||p===jaw;
+   const lateral=skull?Math.sign(cx)*Math.pow(Math.abs(cx),.78):cx;
+   const height=skull?Math.sign(sy)*Math.pow(Math.abs(sy),sy<0?.58:.89):sy;
+   positions.push(lateral*r.x,r.y+height*r.h,r.z);uv.push(i/sides,j/(rings.length-1))}
   const forward=rings.at(-1)!.z>rings[0].z;
   for(let j=0;j<rings.length-1;j++)for(let i=0;i<sides;i++){const a=j*sides+i,b=j*sides+(i+1)%sides,c=a+sides,d=b+sides;if(forward)indices.push(a,b,c,b,d,c);else indices.push(a,c,b,b,c,d)}
   for(let i=1;i<sides-1;i++){const o=(rings.length-1)*sides;if(forward)indices.push(0,i+1,i,o,o+i,o+i+1);else indices.push(0,i,i+1,o,o+i+1,o+i)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return mesh(p,g,color);
  };
  const torso=(p:THREE.Group,width:number,color:number)=>{
-  const rings=[{y:.005,w:width*.71,d:.175},{y:.12,w:width*.69,d:.181},{y:.24,w:width*.75,d:.196},{y:.37,w:width*.92,d:.223},{y:.49,w:width,d:.243},{y:.59,w:width*.96,d:.219},{y:.67,w:width*.64,d:.158},{y:.72,w:.114,d:.105}],positions:number[]=[],uv:number[]=[],indices:number[]=[],sides=20;
+  const rings=[{y:.005,w:width*.71,d:.175},{y:.12,w:width*.69,d:.181},{y:.24,w:width*.75,d:.196},{y:.37,w:width*.92,d:.223},{y:.49,w:width,d:.243},{y:.59,w:width*.96,d:.219},{y:.67,w:width*.64,d:.158},{y:.72,w:.114,d:.105}],positions:number[]=[],uv:number[]=[],indices:number[]=[],sides=compact?10:20;
   for(let j=0;j<rings.length;j++)for(let i=0;i<=sides;i++){
    const a=i*TAU/sides,ring=rings[j],x=Math.cos(a)*ring.w,front=Math.max(0,-Math.sin(a));
    const pec=Math.exp(-Math.pow((ring.y-.48)/.12,2))*.026,sternum=Math.exp(-Math.pow(x/.039,2))*.022;
@@ -101,40 +110,56 @@ export function buildCreatureRig(kind:EnemyKind,mount:boolean,material:Surface):
  const belly=dinosaur?(mount?0xc4ae73:0x9baf74):skin;
  const armor=soldier?0x496276:brute?0x7b383d:0x4e5d43;
  const dark=dinosaur?(mount?0x514333:0x403d2c):soldier?0x202e39:brute?0x4b3029:0x44362f;
- const bone=dinosaur?0xe1d4ad:soldier?0x80938e:0xddd0b4;
+ const bone=dinosaur?0xc2ac85:soldier?0x80938e:0xddd0b4;
  if(dinosaur){
   // Horizontal ribcage, narrow chest and muscular pelvic mass; the skull is small relative to the body.
-  oval(pelvis,[0,.13,.13],[.32,.3,.6],skin);oval(chest,[0,.09,-.34],[.265,.26,.39],skin);
+  profile(pelvis,[{z:.73,y:.145,x:.125,h:.124},{z:.55,y:.14,x:.222,h:.22},{z:.31,y:.112,x:.322,h:.301},{z:.05,y:.106,x:.329,h:.321},{z:-.21,y:.09,x:.278,h:.264},{z:-.4,y:.093,x:.20,h:.205}],skin);
+  profile(chest,[{z:.045,y:.09,x:.248,h:.242},{z:-.19,y:.091,x:.28,h:.289},{z:-.39,y:.075,x:.27,h:.279},{z:-.54,y:.09,x:.202,h:.226},{z:-.665,y:.117,x:.144,h:.158}],skin);
   oval(chest,[0,-.035,-.24],[.235,.135,.45],belly);oval(pelvis,[0,-.015,.17],[.29,.17,.36],belly);
   neck.position.set(0,.13,-.5);
   profile(neck,[{z:.07,y:.06,x:.155,h:.16},{z:-.055,y:.11,x:.145,h:.15},{z:-.14,y:.22,x:.13,h:.125},{z:-.22,y:.3,x:.11,h:.105},{z:-.34,y:.31,x:.103,h:.1}],skin);
   curved(neck,[[0,-.07,.015],[0,.085,-.065],[0,.22,-.24],[0,.245,-.31]],.064,belly,false,6);
   head.position.set(0,.32,-.3);
-  profile(head,[{z:.13,y:0,x:.14,h:.135},{z:.045,y:.022,x:.161,h:.143},{z:-.06,y:.035,x:.172,h:.15},{z:-.15,y:.022,x:.15,h:.121},{z:-.23,y:.015,x:.128,h:.095},{z:-.43,y:-.007,x:.105,h:.082},{z:-.52,y:-.014,x:.092,h:.074},{z:-.62,y:-.017,x:.076,h:.06}],skin);
-  oval(head,[0,-.093,-.34],[.098,.032,.31],dark);
+  head.scale.set(1.16,1.16,.94);
+  // Raised nuchal scutes follow the neck and taper into the shoulders.
+  for(let i=0;i<5;i++){
+   const t=i/4;
+   cone(neck,[0,.246+.188*t,-.03-.24*t],.044-.014*t,.14-.054*t,dark,.72);
+  }
+  profile(head,[{z:.13,y:0,x:.14,h:.135},{z:.045,y:.022,x:.161,h:.143},{z:-.06,y:.035,x:.172,h:.15},{z:-.15,y:.022,x:.15,h:.121},{z:-.23,y:.015,x:.138,h:.113},{z:-.36,y:.003,x:.12,h:.103},{z:-.46,y:-.007,x:.104,h:.092},{z:-.535,y:-.007,x:.11,h:.09},{z:-.594,y:-.015,x:.096,h:.075},{z:-.63,y:-.037,x:.063,h:.047}],skin);
+  oval(head,[0,-.092,-.325],[.115,.027,.30],0x592c28);
+  oval(head,[0,-.088,-.138],[.126,.092,.147],0x462025);
+  oval(jaw,[0,-.013,-.349],[.082,.031,.298],0x793d35);
   jaw.position.set(0,-.073,.08);
   profile(jaw,[{z:0,y:-.035,x:.115,h:.036},{z:-.24,y:-.061,x:.102,h:.035},{z:-.6,y:-.056,x:.071,h:.028},{z:-.69,y:-.049,x:.05,h:.025}],belly);
   for(const side of [-1,1]){
-   const brow=oval(head,[side*.146,.092,-.085],[.052,.035,.12],skin);brow.rotation.z=side*.24;
-   oval(head,[side*.161,.055,-.128],[.023,.042,.046],dark);
-   oval(head,[side*.18,.056,-.135],[.012,.026,.036],mount?0xffd99a:0xf6c57d);
-   oval(head,[side*.189,.056,-.137],[.004,.026,.007],dark);
-   oval(head,[side*.191,.065,-.146],[.0025,.004,.004],0xfff4cc);
-   oval(head,[side*.059,.01,-.586],[.017,.012,.022],dark);
-   curved(head,[[side*.092,.039,-.557],[side*.112,.065,-.34],[side*.15,.055,-.23]],.013,belly,false,5);
-   oval(head,[side*.117,-.023,-.195],[.052,.072,.11],skin);
+   const brow=oval(head,[side*.145,.102,-.095],[.059,.048,.155],skin);
+   brow.rotation.z=side*.24;brow.rotation.x=-.25;
+   curved(head,[[side*.14,.061,.041],[side*.184,.054,-.082],[side*.154,.044,-.185],[side*.124,.01,-.33]],.033,dark,true,6);
+   curved(head,[[side*.135,.107,.041],[side*.159,.128,-.074],[side*.149,.09,-.212],[side*.099,.057,-.424]],.018,belly,true,7);
+   curved(head,[[side*.13,-.062,-.142],[side*.103,-.078,-.32],[side*.072,-.07,-.575]],.016,0x793d35,false,6);
+   oval(head,[side*.162,.055,-.135],[.025,.042,.059],dark);
+   oval(head,[side*.176,.055,-.155],[.013,.018,.025],mount?0xffd99a:0xf6c57d);
+   oval(head,[side*.187,.054,-.161],[.003,.018,.005],dark);
+   oval(head,[side*.189,.063,-.165],[.002,.004,.004],0xfff4cc);
+   oval(head,[side*.073,.042,-.557],[.023,.015,.03],dark);
+   const nostril=oval(head,[side*.074,.001,-.603],[.021,.014,.014],0x211c19);
+   nostril.rotation.z=side*.45;
+   curved(head,[[side*.037,.063,-.543],[side*.044,.09,-.351],[side*.079,.103,-.24],[side*.144,.134,-.102]],.021,skin,true,6);
+   curved(head,[[side*.093,.038,-.549],[side*.11,.064,-.34],[side*.147,.053,-.23]],.013,belly,false,5);
+   oval(head,[side*.116,-.024,-.158],[.064,.099,.138],skin);
    curved(jaw,[[side*.096,-.052,-.05],[side*.095,-.085,-.31],[side*.058,-.072,-.63]],.011,skin,false,6);
-   for(let i=0;i<6;i++){
-    const z=-.2-i*.064,x=side*(.102-i*.006);
-    cone(head,[x,-.105,z],.019,.072+(i%2)*.012,bone,Math.PI);
-    cone(jaw,[x*.93,-.012,z-.06],.016,.055,bone);
+   for(let i=0;i<9;i++){
+    const z=-.205-i*.046,x=side*(.105-i*.004);
+    cone(head,[x,-.101,z],.016,.046+(i%3)*.011,bone,Math.PI-.17);
+    cone(jaw,[x*.93,-.018,z-.06],.013,.044,bone);
    }
    // Large haunches belong to the thigh joint, so their silhouette compresses with each step.
-   const hip=joint(pelvis,[side*.267,0,.19]),knee=joint(hip,[0,-.5,0]),hock=joint(knee,[0,-.55,0]),foot=joint(hock,[0,-.28,0]);
-   oval(hip,[0,-.145,0],[.19,.265,.23],skin);segment(hip,[0,-.05,0],[0,-.5,0],.15,.075,skin);
-   oval(hip,[side*.045,-.25,-.073],[.132,.22,.148],skin);
-   oval(knee,[0,-.015,0],[.091,.09,.095],belly);segment(knee,[0,-.02,0],[0,-.55,0],.085,.046,belly);
-   oval(knee,[0,-.185,.01],[.062,.19,.071],skin);
+   const hip=joint(pelvis,[side*.238,0,.16]),knee=joint(hip,[0,-.5,0]),hock=joint(knee,[0,-.55,0]),foot=joint(hock,[0,-.28,0]);
+   oval(hip,[0,-.145,0],[.185,.311,.244],skin);segment(hip,[0,-.05,0],[0,-.5,0],.15,.075,skin);
+   oval(hip,[side*.045,-.25,-.073],[.125,.233,.148],skin);
+   oval(knee,[0,-.015,0],[.094,.10,.098],skin);segment(knee,[0,-.02,0],[0,-.55,0],.088,.05,skin);
+   oval(knee,[0,-.185,.01],[.071,.211,.085],skin);
    segment(hock,[0,0,0],[0,-.28,0],.046,.039,skin);
    oval(foot,[0,.035,-.08],[.107,.063,.139],belly);
    for(let toe=0;toe<=1;toe++){
@@ -152,7 +177,10 @@ export function buildCreatureRig(kind:EnemyKind,mount:boolean,material:Surface):
    for(let i=-1;i<=1;i++){segment(lower,[i*.029,-.205,0],[i*.038,-.265,-.08],.016,.011,skin,5);segment(lower,[i*.038,-.265,-.08],[i*.04,-.29,-.11],.018,.001,bone,5)}
    rig.arms.push({upper,lower,side});
   }
-  for(let i=0;i<6;i++){const z=-.36+i*.17;oval(pelvis,[0,.391-Math.abs(z-.11)*.13,z],[.047,.039,.074],skin);}
+  for(let i=0;i<10;i++){
+   const z=-.42+i*.108,fall=Math.abs(z-.08);
+   cone(pelvis,[0,.447-fall*fall*.54,z],.049,.126-fall*.09,dark,.76);
+  }
   // Six overlapping tapered pieces give the counterbalance a curved silhouette.
   let parent=joint(pelvis,[0,.14,.62]);
   const lengths=[.35,.35,.34,.32,.29,.21],radii=[.164,.135,.109,.08,.052,.026,.004];
@@ -328,8 +356,9 @@ export function updateCreatureRig(rig:CreatureRig,frame:CreatureFrame):void {
  rig.pelvis.rotation.set(0,0,Math.sin(phase)*(dinosaur?.02:.027)*rig.motion);
  rig.chest.rotation.set((dinosaur?-.035:-.055)*rig.motion-(dinosaur?.07:.13)*attack,Math.sin(phase)*(soldier?.018:.045)*rig.motion,0);
  rig.neck.rotation.set((dinosaur?-.23:-.11)*attack+breathing*.9,-rig.turn*.013,0);
- rig.head.rotation.set(frame.hurt>0?Math.sin(frame.time*40)*.055:0,0,frame.hurt>0?-.055:0);
- rig.jaw.rotation.x=dinosaur?-.075-attack*.58:soldier?0:-attack*.38;
+ const scan=dinosaur?Math.sin(frame.time*2.35+rig.distance*.24)*.16*(1-attack)*(1-rig.death):0;
+ rig.head.rotation.set((frame.hurt>0?Math.sin(frame.time*40)*.055:0)+(dinosaur?-.085:0),scan,frame.hurt>0?-.055:scan*.25);
+ rig.jaw.rotation.x=dinosaur?-.083-attack*.56-Math.sin(frame.time*3)*.021:soldier?0:-attack*.38;
  rig.model.rotation.set(rig.death*(dinosaur?-.07:.08),0,rig.death*(dinosaur?1.49:1.52));rig.model.position.y=rig.death*(dinosaur?.43:brute?.64:soldier?.45:.485);
  const stance=dinosaur?.62:.66,supportSpan=rig.stride*stance,half=supportSpan*.5;
  const scratch=new THREE.Vector2();
@@ -367,7 +396,7 @@ export function updateCreatureRig(rig:CreatureRig,frame:CreatureFrame):void {
  }
  for(const arm of rig.arms){
   const swing=Math.sin(phase+(arm.side>0?Math.PI:0))*rig.motion;
-  if(dinosaur){arm.upper.rotation.x=.64-swing*.22+attack*.8;arm.lower.rotation.x=.52+attack*.3;arm.upper.rotation.z=-arm.side*(.18+attack*.24)}
+  if(dinosaur){arm.upper.rotation.x=-.5-swing*.19+attack*1.12;arm.lower.rotation.x=1.69-attack*.63;arm.upper.rotation.z=-arm.side*(.18+attack*.24)}
   else if(soldier){arm.upper.rotation.x=arm.side>0?.98:1.12;arm.lower.rotation.x=arm.side>0?.42:.58;arm.upper.rotation.x-=attack*.1;arm.upper.rotation.z=arm.side>0?-.06:.25}
   else{arm.upper.rotation.x=.13-swing*.36+attack*(arm.side<0?1.3:.86);arm.upper.rotation.z=-arm.side*(.14+attack*.34);arm.lower.rotation.x=.22+attack*(arm.side<0?.51:.76)}
   arm.upper.rotation.x-=rig.death*.27;arm.lower.rotation.x+=rig.death*.42;

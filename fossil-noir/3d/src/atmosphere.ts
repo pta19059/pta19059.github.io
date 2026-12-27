@@ -57,7 +57,7 @@ export class Atmosphere {
   const instances=(geometry:THREE.BufferGeometry,material:THREE.Material,budget:number)=>{
    const mesh=new THREE.InstancedMesh(geometry,material,budget);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.count=0;scene.add(mesh);return mesh;
   };
-  this.shadows=instances(new THREE.PlaneGeometry(1,1),mask('shadow',.38),128);
+  this.shadows=instances(new THREE.PlaneGeometry(1,1),mask('shadow',.68),128);
   this.blood=instances(new THREE.PlaneGeometry(1,1),mask('blood'),128);
   this.impacts=instances(new THREE.PlaneGeometry(1,1),mask('impact'),64);
   this.impacts.renderOrder=1;this.blood.renderOrder=1;
@@ -78,7 +78,10 @@ export class Atmosphere {
   let shadowCount=0,bloodCount=0;
   for(const enemy of state.enemies){
    const r=enemy.kind==='brute'?1.05:enemy.kind==='raptor'?.6:.48;
-   if(shadowCount<128)this.ground(this.shadows,shadowCount++,enemy.x,enemy.z,r*2.4,r*1.7);
+   if(shadowCount<128)this.ground(this.shadows,shadowCount++,enemy.x,enemy.z,r*2.7,r*2.4);
+   if(shadowCount<128&&enemy.alive&&enemy.kind==='raptor'){
+    this.ground(this.shadows,shadowCount++,enemy.x-Math.sin(enemy.heading)*.72,enemy.z-Math.cos(enemy.heading)*.72,.84,.83);
+   }
    if(!enemy.alive&&bloodCount<128)this.ground(this.blood,bloodCount++,enemy.x,enemy.z,r*2.8,r*2.1,this.floor(enemy.x,enemy.z)+.004);
   }
   if(!state.player.mounted&&!this.level.safe&&state.mount.x>=this.level.bounds.minX&&state.mount.x<=this.level.bounds.maxX&&state.mount.z>=this.level.bounds.minZ&&state.mount.z<=this.level.bounds.maxZ&&shadowCount<128)this.ground(this.shadows,shadowCount++,state.mount.x,state.mount.z,2.7,1.65);

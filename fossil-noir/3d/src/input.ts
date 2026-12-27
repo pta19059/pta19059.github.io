@@ -1,10 +1,12 @@
 import { EMPTY_INPUT, type InputFrame } from './types';
+import { stickVector, swipeGain } from './touch';
 import { Controls } from './controls';
 
 /** Keyboard/mouse and equivalent simultaneous touch input. Angles are radians. */
 export class Input {
   enabled = false;
   sensitivity = 1;
+  aimAssist = true;
   private keys = new Set<string>();
   private pending: Partial<InputFrame> = {};
   private mouseX = 0;
@@ -15,9 +17,17 @@ export class Input {
   private releasing = false;
   private touchMove = { x: 0, y: 0 };
   private touchFire = false;
-  private touchSprint = false;
+  private pad: HTMLElement | null = null;
   private touchCrouch = false;
   private touchFocus = false;
+  private focusButton: HTMLButtonElement | null = null;
+
+  get focusing(): boolean { return this.touchFocus && this.touchEnabled(); }
+
+  setFocus(enabled: boolean): void {
+    this.touchFocus = enabled;
+    this.focusButton?.setAttribute('aria-pressed', String(enabled));
+  }
   private stick: HTMLElement | null = null;
   private stickPointer = -1;
   private lookPointer = -1;
@@ -82,6 +92,7 @@ export class Input {
       event.preventDefault(); this.pending.weaponDelta = (this.pending.weaponDelta ?? 0) + Math.sign(event.deltaY);
     }, { passive: false });
     window.addEventListener('blur', () => { this.clear(); if (this.enabled) this.onPause(); });
+    window.addEventListener('orientationchange', () => this.clear());
     this.controls.subscribe(() => this.release());
     this.installTouch();
   }
@@ -89,14 +100,16 @@ export class Input {
   read(dt = 1 / 60): InputFrame {
     const desktop = this.controls.mode === 'desktop';
     const key = (...codes: string[]) => desktop && codes.some((code) => this.keys.has(code));
-    const autoRun = !desktop && Math.hypot(this.touchMove.x, this.touchMove.y) >= .88;
+    const autoRun = !desktop && Math.hypot(this.touchMove.x, this.touchMove.y) >= .96;
+    const gain = (desktop ? .0024 : swipeGain(innerWidth, innerHeight)) * this.sensitivity;
     const result: InputFrame = this.enabled ? {
       forward: Math.max(-1, Math.min(1, Number(key('KeyW', 'ArrowUp')) - Number(key('KeyS', 'ArrowDown')) - this.touchMove.y)),
       strafe: Math.max(-1, Math.min(1, Number(key('KeyD')) - Number(key('KeyA')) + this.touchMove.x)),
-      lookX: -this.mouseX * .0024 * this.sensitivity + (Number(key('ArrowLeft')) - Number(key('ArrowRight'))) * 2.1 * dt,
-      lookY: -this.mouseY * .0024 * this.sensitivity,
+      touch: !desktop, assist: !desktop && this.aimAssist,
+      lookX: -this.mouseX * gain + (Number(key('ArrowLeft')) - Number(key('ArrowRight'))) * 2.1 * dt,
+      lookY: -this.mouseY * gain * (desktop ? 1 : .47),
       fire: this.mouseFire || this.touchFire || Boolean(this.pending.fire),
-      sprint: key('ShiftLeft', 'ShiftRight') || this.touchSprint || autoRun,
+      sprint: key('ShiftLeft', 'ShiftRight') || autoRun,
       crouch: key('ControlLeft', 'ControlRight', 'KeyC') || this.touchCrouch,
       jump: Boolean(this.pending.jump), interact: Boolean(this.pending.interact), reload: Boolean(this.pending.reload),
       weaponDelta: this.pending.weaponDelta ?? 0, weaponSlot: this.pending.weaponSlot ?? 0,
@@ -123,13 +136,15 @@ export class Input {
 
   clear(): void {
     this.keys.clear(); this.pending = {}; this.mouseX = this.mouseY = 0;
-    this.mouseFire = this.touchFire = this.touchSprint = this.touchCrouch = this.touchFocus = false;
+    this.mouseFire = this.touchFire = this.touchCrouch = false;
+    this.setFocus(false);
     this.mousePointer = this.stickPointer = this.lookPointer = -1;
     this.touchMove = { x: 0, y: 0 }; this.lastLook = this.lastFireLook = { x: 0, y: 0 };
     const captures = [...this.captures]; this.captures.clear();
     for (const button of this.buttons.keys()) button.classList.remove('held');
     this.buttons.clear();
     if (this.stick) this.stick.style.transform = '';
+    if (this.pad) this.pad.style.transform = '';
     for (const [id, element] of captures) this.releaseCapture(element, id);
   }
 
@@ -144,33 +159,48 @@ export class Input {
 
   private touchEnabled(): boolean { return this.enabled && this.controls.mode === 'touch'; }
 
-  private aim(dx: number, dy: number): void { this.mouseX += dx * 1.6; this.mouseY += dy * 1.6; }
+  private aim(dx: number, dy: number): void {
+    const precision = (this.touchFire ? .68 : 1) * (this.touchFocus ? .6 : 1);
+    this.mouseX += dx * precision; this.mouseY += dy * precision;
+  }
 
   private installTouch(): void {
     const root = document.querySelector<HTMLElement>('#touch-controls');
     if (!root) return;
-    root.innerHTML = `<div class="touch-look" aria-label="Drag to aim"></div><div class="touch-stick" aria-label="Movement joystick: push fully to run"><i></i><span>MOVE / RUN</span></div><div class="touch-actions"><button data-action="fire" class="touch-fire" aria-label="Hold to fire and drag to aim">FIRE</button><button data-action="interact" aria-label="Use a door, switch or rideable dinosaur">USE</button><button data-action="jump" aria-label="Jump">JUMP</button><button data-action="reload" aria-label="Reload current weapon">RELOAD</button><button data-action="weapon" aria-label="Switch to next owned weapon">GUN</button><button data-action="sprint" aria-label="Hold to run">RUN</button><button data-action="crouch" aria-label="Hold to crouch">CROUCH</button><button data-action="slow" aria-label="Hold for bullet time">FOCUS</button></div><button class="touch-pause" data-action="pause" aria-label="Pause mission">Ⅱ</button>`;
+    root.innerHTML = `<div class="touch-look" aria-label="Drag to aim"></div><div class="touch-walk" aria-label="Drag to move"></div><div class="touch-stick" aria-label="Movement joystick: push fully to run"><i></i><span>MOVE ↑ RUN</span></div><div class="touch-actions"><button data-action="fire" class="touch-fire" aria-label="Hold to fire and drag to aim">FIRE</button><button data-action="interact" aria-label="Use a door, switch or rideable dinosaur">USE</button><button data-action="jump" aria-label="Jump">JUMP</button><button data-action="reload" aria-label="Reload current weapon">RELOAD</button><button data-action="weapon" aria-label="Switch to next owned weapon">GUN</button><button data-action="crouch" aria-label="Hold to crouch">CROUCH</button><button data-action="slow" aria-pressed="false" aria-label="Toggle precision zoom and bullet time">FOCUS</button></div><button class="touch-pause" data-action="pause" aria-label="Pause mission">Ⅱ</button>`;
     const zone = root.querySelector<HTMLElement>('.touch-stick')!;
+    const walk = root.querySelector<HTMLElement>('.touch-walk')!;
+    this.focusButton = root.querySelector('[data-action=slow]');
+    this.pad = zone;
     this.stick = zone.querySelector('i');
     const moveStick = (event: PointerEvent) => {
       if (!this.touchEnabled() || event.pointerId !== this.stickPointer) return;
       const dx = event.clientX - this.stickOrigin.x, dy = event.clientY - this.stickOrigin.y;
       const distance = Math.hypot(dx, dy), scale = distance > this.stickRadius ? this.stickRadius / distance : 1;
-      this.touchMove = { x: dx * scale / this.stickRadius, y: dy * scale / this.stickRadius };
+      this.touchMove = stickVector(dx, dy, this.stickRadius);
       if (this.stick) this.stick.style.transform = `translate(${dx * scale}px,${dy * scale}px)`;
     };
-    zone.addEventListener('pointerdown', (event) => {
+    const startStick = (event: PointerEvent) => {
       if (!this.touchEnabled() || this.stickPointer >= 0) return;
       event.preventDefault(); event.stopPropagation();
       this.stickPointer = event.pointerId;
       const rect = zone.getBoundingClientRect();
       this.stickOrigin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-      this.stickRadius = Math.max(20, Math.min(rect.width, rect.height) * .35);
+      this.stickRadius = Math.max(20, Math.min(rect.width, rect.height) * .385);
+      // Keep direct taps on the marked pad. A thumb landing beside it
+      // starts a floating stick exactly where it landed, with zero drift.
+      if (event.currentTarget === walk) {
+        zone.style.transform = `translate(${event.clientX - this.stickOrigin.x}px,${event.clientY - this.stickOrigin.y}px)`;
+        this.stickOrigin = { x: event.clientX, y: event.clientY };
+      }
       this.capturePointer(zone, event); moveStick(event);
-    });
+    };
+    for (const surface of [walk, zone]) surface.addEventListener('pointerdown', startStick);
     zone.addEventListener('pointermove', moveStick);
+    walk.addEventListener('pointermove', moveStick);
     const releaseStick = (event: PointerEvent) => {
       if (event.pointerId !== this.stickPointer) return;
+      zone.style.transform = '';
       this.touchMove = { x: 0, y: 0 }; this.stickPointer = -1;
       this.captures.delete(event.pointerId); this.releaseCapture(zone, event.pointerId);
       if (this.stick) this.stick.style.transform = '';
@@ -199,9 +229,8 @@ export class Input {
         this.buttons.set(button, event.pointerId); this.capturePointer(button, event); button.classList.add('held');
         switch (button.dataset.action) {
           case 'fire': this.touchFire = true; this.pending.fire = true; this.lastFireLook = { x: event.clientX, y: event.clientY }; break;
-          case 'sprint': this.touchSprint = true; break;
           case 'crouch': this.touchCrouch = true; break;
-          case 'slow': this.touchFocus = true; break;
+          case 'slow': this.setFocus(!this.touchFocus); break;
           case 'interact': this.pending.interact = true; break;
           case 'jump': this.pending.jump = true; break;
           case 'reload': this.pending.reload = true; break;
@@ -220,9 +249,8 @@ export class Input {
         this.captures.delete(event.pointerId); this.releaseCapture(button, event.pointerId);
         switch (button.dataset.action) {
           case 'fire': this.touchFire = false; if (event.type !== 'pointerup') this.pending.fire = false; break;
-          case 'sprint': this.touchSprint = false; break;
           case 'crouch': this.touchCrouch = false; break;
-          case 'slow': this.touchFocus = false; break;
+          case 'slow': if (event.type !== 'pointerup') this.setFocus(false); break;
         }
       };
       for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(name, release as EventListener);

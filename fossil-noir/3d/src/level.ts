@@ -58,7 +58,7 @@ export const LEVEL:LevelData={
   {id:'r07',kind:'raptor',x:8,z:-12},
  ],
  pickups:[
-  {id:'revolver',kind:'revolver',x:.7,z:7,label:'Detective Revolver'},
+  {id:'revolver',kind:'revolver',x:.06,z:6.62,label:'Detective Revolver'},
   {id:'office-ammo',kind:'ammo',ammoFor:'revolver',amount:24,x:2,z:6.7,label:'Revolver rounds'},{id:'office-evidence',kind:'evidence',x:-2.1,z:9.5,label:'CASE 091: FIND MARA'},
   {id:'street-shotgun',kind:'shotgun',x:-10,z:-4,label:'Tactical Shotgun'},
   {id:'street-ammo1',kind:'ammo',ammoFor:'shotgun',amount:16,x:-10.5,z:-5.3,label:'Shotgun shells'},{id:'street-ammo2',kind:'ammo',ammoFor:'revolver',amount:24,x:5.8,z:-12,label:'Revolver rounds'},

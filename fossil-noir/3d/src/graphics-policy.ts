@@ -17,7 +17,7 @@ export function renderProfile(settings:Settings,width:number,height:number,touch
  const budget=touch?(high?460800:259200):(high?2073600:921600);
  let factor=Math.min(1,capWidth/targetWidth,capHeight/targetHeight,Math.sqrt(budget/(targetWidth*targetHeight)));
  // Adaptive never supersamples a CSS-sized viewport and has a lower bound.
- if(settings.resolution==='auto')factor*=Math.max(.55,Math.min(1,adaptiveScale));
+ if(settings.resolution==='auto')factor*=Math.max(touch&&high?.64:.55,Math.min(1,adaptiveScale));
  targetWidth=Math.max(160,Math.floor(targetWidth*factor));targetHeight=Math.max(120,Math.floor(targetHeight*factor));
  return {width:targetWidth,height:targetHeight,enhanced,shadows:effects,bloom:effects};
 }

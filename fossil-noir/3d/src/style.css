@@ -274,3 +274,97 @@ body[data-controls] .game-message:has(+ .pickup-notices:not(:empty)){left:50%;ri
   body[data-screen=pause] .subscreen:has([data-action=map]) .pause-quote{grid-column:1/-1;margin:0 0 6px;font-size:10px}
   body[data-screen=pause] .subscreen:has([data-action=map]) button{font-size:12px;padding:9px 7px;min-height:40px;margin:0;border:1px solid #536045}
 }
+
+/* A free swipe strip between the two thumbs, including the bottom edge.
+   Only actual buttons capture touches. Full stick deflection runs. */
+body[data-controls=touch] .touch-controls{
+  --base:max(15px,env(safe-area-inset-bottom));
+  --pad:clamp(110px,31vmin,144px);
+  --trigger:clamp(78px,22vmin,98px);
+  --side:max(18px,env(safe-area-inset-right));
+  font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+body[data-controls=touch] .touch-look{width:63%;height:100%}
+body[data-controls=touch] .touch-stick{
+  left:max(5vw,env(safe-area-inset-left));bottom:calc(var(--base) + 32px);
+  width:var(--pad);height:var(--pad);border:1.5px solid #e6f4f39e;
+  background:radial-gradient(circle,#0c192549 31%,#18253433 32% 56%,#dafffc38 57% 58%,#0b172956 59%);
+  box-shadow:inset 0 0 22px #0006,0 1px 5px #0005
+}
+body[data-controls=touch] .touch-stick i{
+  left:30%;top:30%;width:40%;height:40%;border:1px solid #c8fff3c9;
+  background:#91e4cd66;box-shadow:0 2px 6px #0006,inset 0 0 10px #d1ffff40
+}
+body[data-controls=touch] .touch-stick span{
+  top:calc(100% + 6px);font-size:9px;font-weight:650;letter-spacing:1px;color:#edfff9d6;text-shadow:0 1px 3px #000
+}
+body[data-controls=touch] .touch-actions{display:block;position:absolute;inset:0;pointer-events:none}
+body[data-controls=touch] .touch-actions button[data-action],body[data-controls=touch] .touch-pause{
+  position:absolute;top:auto;border:1px solid #dfece999;border-radius:50%;
+  width:48px;height:48px;min-height:44px;background:#0b152266;
+  font:700 9px system-ui,sans-serif;letter-spacing:.1px;padding:0;
+  color:#f0f8f6;box-shadow:0 1px 6px #00172144,inset 0 1px 8px #daf7ff16;text-shadow:0 1px 3px #071722
+}
+body[data-controls=touch] .touch-actions button[data-action=fire]{
+  width:var(--trigger);height:var(--trigger);right:calc(var(--side) + 15px);bottom:calc(var(--base) + 57px);
+  font-size:15px;letter-spacing:1.5px;color:#ffe1a8;background:#3d210f69;border:2px solid #ffc777;
+  box-shadow:inset 0 0 0 4px #27100261,inset 0 0 0 5px #f7b25882,0 0 10px #08050155
+}
+body[data-controls=touch] .touch-actions button[data-action=interact]{
+  right:calc(var(--side) + var(--trigger) + 25px);bottom:calc(var(--base) + 57px);
+  width:58px;height:58px;font-size:12px;background:#0726288a;border-color:#94eacf
+}
+body[data-controls=touch] .touch-actions button[data-action=jump]{right:var(--side);bottom:var(--base)}
+body[data-controls=touch] .touch-actions button[data-action=reload]{right:calc(var(--side) + 56px);bottom:var(--base)}
+body[data-controls=touch] .touch-actions button[data-action=weapon]{right:calc(var(--side) + 112px);bottom:var(--base)}
+body[data-controls=touch] .touch-actions button[data-action=crouch]{left:max(12px,env(safe-area-inset-left));bottom:calc(var(--base) + var(--pad) + 40px)}
+body[data-controls=touch] .touch-actions button[data-action=slow]{right:var(--side);bottom:calc(var(--base) + var(--trigger) + 66px)}
+body[data-controls=touch] .touch-actions button[data-action=interact].ready{color:#bcffee;border:2px solid #96fbe0;box-shadow:0 0 12px #61fcd453;background:#07453599}
+body[data-controls=touch] .touch-walk{position:absolute;bottom:0;left:0;width:37%;height:64%;touch-action:none;pointer-events:auto}
+body[data-controls=touch] .touch-pause{font-size:0}
+body[data-controls=touch] .touch-pause:after{content:"";display:inline-block;width:10px;height:13px;border-inline:3px solid currentColor;box-sizing:border-box}
+body[data-controls=touch] .hud-stat.critical>strong{color:#ff8262}
+body[data-controls=touch] .status-top{font-family:system-ui,sans-serif}
+body[data-controls=touch] .status-top .objective{font-size:10px;letter-spacing:.5px}
+body[data-controls=touch] .level-label small:last-child{display:none}
+body[data-controls=touch] .touch-actions button[data-action].held{background:#527d7ed9;color:#fff;border-color:#eff}
+body[data-controls=touch] .touch-actions button[data-action=fire].held{background:#d782388c;color:white}
+body[data-controls=touch] .touch-pause{top:max(7px,env(safe-area-inset-top));right:var(--side);width:44px;height:44px;font-size:0}
+body[data-controls=touch] .objective{padding-right:60px}
+body[data-controls=touch] .instruments{bottom:max(9px,env(safe-area-inset-bottom))}
+body[data-controls=touch] .instruments .hud{
+  width:min(340px,calc(100vw - 380px));min-width:248px;grid-template-columns:20% 20% minmax(0,1fr);
+  border:1px solid #daeae436;box-shadow:0 1px 7px #0003;border-radius:7px;
+  padding:4px;background:linear-gradient(115deg,#05181ee6,#0b171ed1);font-family:system-ui,sans-serif
+}
+body[data-controls=touch] .instruments :is(.arsenal,.hud-inventory,.detective-portrait,.hud-ammo-type),
+body[data-controls=touch] .hud:before,body[data-controls=touch] .hud:after{display:none}
+body[data-controls=touch] .instruments .hud-stat{min-height:0;padding:1px 6px;border-color:#d6e5e348;box-shadow:none}
+body[data-controls=touch] .instruments .ammo-stat{border:none}
+body[data-controls=touch] .hud-stat>span{font-size:8px;line-height:11px;color:#c0dbd7;letter-spacing:.3px}
+body[data-controls=touch] .hud-stat>strong{font:650 20px/1.05 system-ui,sans-serif;color:#f6fff9;letter-spacing:0;font-variant-numeric:tabular-nums}
+body[data-controls=touch] .hud-stat>em{font-size:13px;color:#c1d9dd}
+body[data-controls=touch] .hud-stat .meter{height:3px;margin:3px 0 0}
+body[data-controls=touch] .hud-stat small{font-size:8px;padding:0}
+body[data-controls=touch] #crosshair{opacity:1;filter:drop-shadow(0 1px 1px #000);background:radial-gradient(circle,#fff 1px,#0008 1.5px,transparent 2.5px)}
+body[data-controls=touch] #crosshair:not([data-impact]) :is(i,b),body[data-controls=touch] #crosshair:not([data-impact]):before,body[data-controls=touch] #crosshair:not([data-impact]):after{background:#fff}
+body[data-controls=touch] #crosshair.assisted:not([data-impact]){outline:2px solid #ffc267;border-radius:50%;outline-offset:3px}
+body[data-controls=touch] .interaction-hint:not(:empty){bottom:max(69px,calc(57px + env(safe-area-inset-bottom)));left:24%;right:24%;max-width:49%;font-size:10px;padding:5px 8px}
+@media (orientation:portrait), (max-width:630px){
+  body[data-controls=touch] .instruments .hud{width:min(94vw,340px)}
+  body[data-controls=touch] .touch-controls{--base:max(74px,calc(env(safe-area-inset-bottom) + 69px));--side:max(10px,env(safe-area-inset-right))}
+  body[data-controls=touch] .touch-stick{left:max(15px,env(safe-area-inset-left))}
+  body[data-controls=touch] .interaction-hint:not(:empty){bottom:clamp(207px,calc(50vh - 106px),302px);left:5%;right:5%;max-width:90%}
+}
+@media (orientation:landscape) and (max-width:630px){
+  body[data-controls=touch] .touch-controls{--pad:96px;--trigger:70px}
+  body[data-controls=touch] .interaction-hint:not(:empty){left:29%;right:34%;bottom:72px;max-width:37%;font-size:9px}
+}
+body[data-controls=touch] .touch-actions button[data-action=slow][aria-pressed=true]{
+  background:#255d63e6;color:#c7ffff;border:2px solid #85f9ff;box-shadow:0 0 11px #69e5ff55
+}
+body[data-controls=touch] .touch-actions button[data-action=slow]:after{
+  content:"";position:absolute;inset:4px;pointer-events:none;border-radius:50%;
+  background:conic-gradient(#a0f4ff var(--charge,100%),#051a2733 0);
+  mask:radial-gradient(closest-side,transparent calc(100% - 2px),#000 calc(100% - 1px))
+}

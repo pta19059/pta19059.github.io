@@ -286,12 +286,14 @@ export function buildDistrict(api:SetDressingAPI):void {
    for(let k=0;k<Math.floor(w/1.45);k++){
     const xx=x-w/2+.72+k*1.45,id=seed*31+Math.round(y)*17+k*5+face;
     if(noise(id)<.46)continue;
-    box(xx,y,z+face*(d/2+.015),.49,.94,.025,noise(id+67)>.5?warmWindow:coolWindow);
+    if((z+face*d/2)*face>24)continue;
+    api.addGeometry(new THREE.PlaneGeometry(.49,.94),noise(id+67)>.5?warmWindow:coolWindow,xx,y,z+face*(d/2+.015),0,face>0?0:Math.PI);
    }
    for(let k=0;k<Math.floor(d/1.7);k++){
     const zz=z-d/2+.77+k*1.7,id=seed*43+Math.round(y)*21+k*7+face;
     if(noise(id)<.5)continue;
-    box(x+face*(w/2+.015),y,zz,.025,.94,.48,noise(id+25)>.53?warmWindow:coolWindow);
+    if((x+face*w/2)*face>17)continue;
+    api.addGeometry(new THREE.PlaneGeometry(.48,.94),noise(id+25)>.53?warmWindow:coolWindow,x+face*(w/2+.015),y,zz,0,face*Math.PI/2);
    }
   }
   if(seed%3===0){box(x,h+2.4,z,.08,4.4,.08,steel);box(x,h+4.63,z,.1,.14,.1,pink)}

@@ -58,18 +58,24 @@ Four difficulties are selectable before starting: **Rookie, Detective, Nightmare
 
 ## Controls
 
+On Android, start with **Enhanced** and **Adaptive**, preferably in landscape. Walk over the revolver and tap **USE** when the door prompt appears. Swipe on the right to turn. Hold **FIRE** and drag the same finger for slower, more precise adjustments. Tap **FOCUS** once to zoom and slow the attackers. Tap again to leave focus. The blue ring around FOCUS shows the available charge. It refills when you release focus.
+
+The amber ring signals a visible target near the reticle. Touch aim assist adjusts the shot only when you fire. It cannot turn the camera, pull the trigger or shoot through cover. To disable it, pause and choose **Settings → Touch Aim Assist → Off**. Set **Look Sensitivity** to suit your reach. Keyboard and mouse aiming stays manual.
+
+[Mobile playtest and reusable prompts](MOBILE-PLAYTEST.md)
+
 | Action | PC: keyboard / mouse | Phone / tablet: touch |
 | --- | --- | --- |
-| Move | WASD | Left joystick |
+| Move | WASD | Joystick or drag on the lower left |
 | Look | Mouse; click to capture the pointer | Drag the right side |
 | Fire and aim | Left mouse button + mouse | Hold and drag FIRE |
-| Sprint | Hold Shift | Push joystick fully, or hold RUN |
+| Sprint | Hold Shift | Push the stick to its edge |
 | Jump | Space | Tap JUMP |
 | Crouch | Hold Ctrl or C | Hold CROUCH |
 | Interact / ride / dismount | E | Tap USE |
 | Reload | R | Tap RELOAD |
 | Change weapon | Mouse wheel or 1–6 | Tap GUN |
-| Instinct | Hold Q | Hold FOCUS |
+| Instinct | Hold Q | Tap FOCUS to toggle zoom and slow time |
 | Pause | Esc or P | Tap Ⅱ |
 | Field map | M to open or resume | Pause → Field Map |
 
@@ -87,11 +93,13 @@ In Enhanced Auto, sustained slow frames lower the internal resolution. At the lo
 
 Enhanced rendering is the default, with adaptive resolution and smooth world scaling. Settings switch immediately between **Enhanced** and **Classic Retro**, with **Adaptive**, **720p**, **1080p**, **640×400** or **320×200** resolution choices. Old saves without a visual-style preference adopt Enhanced/Adaptive once while retaining controls, difficulty and audio settings. Explicit new visual preferences persist. Adaptive resolution responds to frame cost and caps desktop High at 1920×1080; mobile profiles have smaller pixel budgets and omit bloom and dynamic shadows. Fixed HD choices preserve viewport aspect ratio and remain subject to device budgets.
 
-Enhanced uses original 256/512-pixel material maps with shallow relief, roughness, rust, seams, cracked masonry, damp roads, moss, bark, layered stone and worn industrial panels. Room-based ambient reflections, local lamps, restrained bloom, filmic tone mapping, antialiasing and nearby sun/moon shadows improve depth without removing the dark noir atmosphere. Additional distant buildings, weathered relief, cloud layers, contact grime and planted jungle ground give all eight chapters more depth. This scenery does not change collision, routes, pickups or mission objectives.
+On desktop, Enhanced uses original 256/512-pixel material maps with shallow relief, roughness, rust, seams, cracked masonry, damp roads, moss, bark, layered stone and worn industrial panels. Room-based ambient reflections, local lamps, restrained bloom, filmic tone mapping, antialiasing and nearby sun/moon shadows improve depth without removing the dark noir atmosphere. Additional distant buildings, weathered relief, cloud layers, contact grime and planted jungle ground give all eight chapters more depth. This scenery does not change collision, routes, pickups or mission objectives.
 
-All six Enhanced weapons are real, lit 3D models with beveled receivers, normalized wear maps, distinct silhouettes and Elias's mechanical arm. Cylinders, pumps, bolts, magazines and energy assemblies animate during firing, reloading, weapon changes and movement. Static details are batched into 9–13 draw calls per weapon. Classic Retro retains the native pixel-painted arm and weapons, nearest-neighbor surfaces and the original low-resolution presentation.
+On phones, Enhanced uses lit 3D weapons, surface colour maps, vertex-coloured fittings and two nearby lamps on High. The district pavement uses a view-dependent approximation of reflected neon. High keeps automatic resolution at or above 64% of the capped viewport dimensions. Low can drop to 55%. The phone renderer skips the post-processing chain, dynamic shadow maps and bloom.
 
-Raptors, soldiers, mutants and bosses have original rounded anatomy, textured 256-pixel hide or armor, articulated jaws, muscular legs, curved claws and six-joint dinosaur tails. Their gait follows actual collision-resolved travel, with planted stance feet, inverse kinematics, lifted swing feet, acceleration, braking and direction-sensitive tail movement. A rigidly weighted skeletal mesh consolidates each Enhanced creature into 6–9 material groups while retaining the original animation pivots; Retro can restore the separate rigid parts. These are original procedural models rather than licensed assets or imported motion-capture animations.
+All six Enhanced weapons are real, lit 3D models with beveled receivers, normalized wear maps, distinct silhouettes and Elias's mechanical arm. Cylinders, pumps, bolts, magazines and energy assemblies animate during firing, reloading, weapon changes and movement. Static parts share draw calls by material. Classic Retro retains the native pixel-painted arm and weapons, nearest-neighbor surfaces and the original low-resolution presentation.
+
+Raptors, soldiers, mutants and bosses have original rounded anatomy, textured 256-pixel hide or armor, articulated jaws, muscular legs, curved claws and six-joint dinosaur tails. Their gait follows actual collision-resolved travel, with planted stance feet, inverse kinematics, lifted swing feet, acceleration, braking and direction-sensitive tail movement. Each Enhanced creature uses one skeletal mesh and a shared texture atlas, with one surface draw per visible creature in the main pass. Retro restores the separate rigid parts. Mobile geometry concentrates shape detail in the head, torso and joints.
 
 The district retains its six designed storefronts, illustrated posters, window interiors, case-file office and laboratory instruments. Original bounded rain, steam, blood stains, bullet scars, flashes, electrical arcs, smoke, ejected cases, shattering glass and explosive fuel canisters remain functional. Enhanced uses smoother smoke and contact-shadow stamps; Retro keeps pixel effects. Effects and poses freeze during pause, and their transient state resets on restart. Closed-door visibility culling and batched geometry reduce rendering work without stopping gameplay simulation. No Duke Nukem or Unreal assets, characters or music are distributed.
 
@@ -126,7 +134,9 @@ Settings include look sensitivity, automatic or explicit control mode, Enhanced 
 | `surface-materials.ts` / `campaign-surfaces.ts` | Original detailed albedo, bump and roughness maps |
 | `enhanced-dressing.ts` | Additional chapter scenery, terrain and distant depth |
 | `graphics-policy.ts` / `render-effects.ts` | Device resolution budgets, postprocessing and weapon overlay |
-| `input.ts` | Pointer Lock, keyboard, mouse and touch |
+| `input.ts`, `touch.ts` | Pointer Lock, keyboard, mouse, touch and stick response |
+| `specimen.ts` | Shared skin atlas and pigmentation for animated characters |
+| `district-light.ts` | Street reflections, mobile lighting and colour batching |
 | `controls.ts` | Device/input detection, saved automatic or explicit control mode |
 | `pickup-notices.ts` | Exact typed ammunition recovery cards, queue and gameplay-time expiry |
 | `ui.ts` / `style.css` | HUD, menus and settings |
@@ -137,7 +147,7 @@ Three.js is MIT licensed. Dependency versions and licenses are recorded by npm; 
 
 ## Validation
 
-The **134 automated tests** include interaction ranges, objective progress, map geometry and markers, hit feedback, and adaptive resolution. The production build runs TypeScript checks before Vite. Tests cover simulation, arsenal, campaign, creatures, destructibles, original audio, device detection, graphics budgets, settings migration, added scenery and skeletal transforms. Every chapter completes on Rookie and Detective using movement, combat, finite ammunition, keycards, switches and exits. A continuous Detective campaign also completes using the production inventory-transfer factory and collects all nine original case files. The deterministic player has perfect aim; simulated completion time is not a human play-time estimate.
+The **142 automated tests** include interaction ranges, objective progress, map geometry and markers, hit feedback, and adaptive resolution. The production build runs TypeScript checks before Vite. Tests cover simulation, arsenal, campaign, creatures, destructibles, original audio, device detection, graphics budgets, settings migration, added scenery and skeletal transforms. Every chapter completes on Rookie and Detective using movement, combat, finite ammunition, keycards, switches and exits. A continuous Detective campaign also completes using the production inventory-transfer factory and collects all nine original case files. The deterministic player has perfect aim; simulated completion time is not a human play-time estimate.
 
 To check the compiled build, start the first chapter. Walk forward to collect the revolver, then press E or tap Use as soon as the door prompt appears. Check that the door opens, the pickup card leaves the crosshair clear and the ammo counts stay visible. Open the field map, resume and pause again. Return to the menu, cancel a replacement and reload to verify Continue. Repeat with touch controls in landscape and portrait.
 

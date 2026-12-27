@@ -38,19 +38,20 @@ export class WeaponModels {
   private movement=0;
   private elapsed=0;
 
-  constructor() {
+  constructor(environment?:THREE.Texture) {
+    if(environment){this.scene.environment=environment;this.scene.environmentIntensity=.58;}
     this.scene.name='Elias weapon overlay';this.rig.name='elias-view-weapon-rig';
     this.scene.add(this.rig);
-    this.scene.add(new THREE.HemisphereLight(0xb7d2df,0x1b242c,1.15));
-    const key=new THREE.DirectionalLight(0xffe0b0,2.15);key.position.set(-1,2,2);this.scene.add(key);
-    const rim=new THREE.DirectionalLight(0x74a8df,1.4);rim.position.set(1,.8,-2);this.scene.add(rim);
+    this.scene.add(new THREE.HemisphereLight(0xd3e0ef,0x4c3a2f,1.8));
+    const key=new THREE.DirectionalLight(0xffdeac,2.8);key.position.set(-1,2,2);this.scene.add(key);
+    const rim=new THREE.DirectionalLight(0x74b9ff,2.35);rim.position.set(1,.8,-2);this.scene.add(rim);
     this.cacheMaterials();
     this.buildFist();
     for(const weapon of WEAPON_IDS)this.buildWeapon(weapon);
     for(const asset of this.assets.values())asset.root.visible=false;
   }
 
-  render(renderer:THREE.WebGLRenderer,state:GameState,dt:number,aspect:number):void {
+  render(renderer:THREE.WebGLRenderer,state:GameState,dt:number,aspect:number,zoom=0):void {
     const p=state.player,weapon:HeldWeapon=p.owned.includes(p.weapon)?p.weapon:'fist';
     dt=Math.max(0,Math.min(Number.isFinite(dt)?dt:0,.06));
     if(!this.initialized||state.time<this.lastTime) {
@@ -83,11 +84,19 @@ export class WeaponModels {
     const reloadWave=p.reload>0?Math.sin(progress*Math.PI):0;
     const switchDip=this.switchTime>0?Math.sin(this.switchTime/.32*Math.PI):0;
     const widthFactor=Math.min(1,safeAspect/1.2);
-    this.rig.position.set(.225*widthFactor+Math.sin(this.travel)*.007*this.movement,
-      -.22-Math.abs(Math.cos(this.travel))*.009*this.movement-switchDip*.42-reloadWave*.065+recoil*.025,
+    this.rig.position.set(.215*widthFactor+Math.sin(this.travel)*.007*this.movement,
+      -.194-Math.abs(Math.cos(this.travel))*.009*this.movement-switchDip*.42-reloadWave*.065+recoil*.025,
       -.59+recoil*(this.current==='shotgun'?.065:.039));
     this.rig.rotation.set(.115+recoil*(this.current==='shotgun'?.16:.08)-reloadWave*.12,
       .24+reloadWave*.2,-.035+reloadWave*.18);
+    if(zoom>0&&this.current!=='fist'){
+      const aim=zoom*(1-reloadWave)*(1-switchDip);
+      this.rig.position.x*=1-aim;
+      this.rig.position.y+=aim*.052;
+      this.rig.rotation.x-=.091*aim;
+      this.rig.rotation.y-=.24*aim;
+      this.rig.rotation.z+=.035*aim;
+    }
     this.rig.visible=!p.mounted;
     for(const [id,asset]of this.assets) {
       asset.root.visible=id===this.current;
@@ -133,7 +142,7 @@ export class WeaponModels {
       for(let y=0;y<128;y+=8)for(let x=0;x<128;x+=8){c.fillStyle='#6b7271';c.fillRect(x+(y%16?4:0),y,4,2);c.fillStyle='#20292c';c.fillRect(x,y+4,6,2);}
     });
     const specs:Record<string,THREE.MeshStandardMaterialParameters>={
-      steel:{color:0x738490,map:metal,roughness:.44,metalness:.58},
+      steel:{color:0x99a9b0,map:metal,roughness:.35,metalness:.50},
       dark:{color:0x263741,map:metal,roughness:.57,metalness:.45},
       chrome:{color:0xc6d1d2,map:metal,roughness:.28,metalness:.72},
       brass:{color:0xb99b57,map:metal,roughness:.4,metalness:.62},
@@ -211,14 +220,13 @@ export class WeaponModels {
     this.box(arm,'thumb',[.028,.062,.029],[-.057,.01,.005],'steel',.004).rotation.z=-.35;
     this.cylinder(arm,'wrist-collar',.057,.038,[.016,.052,.077],'chrome');
     // The forearm approaches from the lower right of the actual camera frustum.
-    // Its rising wrist-to-elbow angle keeps chrome pistons and the armored hand
-    // visible while the sleeve naturally leaves the bottom edge of the image.
-    const forearm=this.box(arm,'forearm-armored-casing',[.116,.095,.24],[.055,.12,.208],'dark',.012);forearm.rotation.x=-.56;
-    for(const x of [-.028,.068])this.cylinder(arm,'hydraulic-chrome-piston',.012,.23,[x,.12,.207],'chrome').rotation.x-=.56;
-    this.box(arm,'forearm-exposed-circuit',[.050,.012,.090],[.047,.19,.19],'polymer',.002).rotation.x=-.56;
-    for(let i=0;i<3;i++)this.box(arm,'wrist-status-diode',[.011,.006,.014],[.030+i*.015,.199,.166],'green',.001);
-    this.box(arm,'noir-coat-sleeve',[.148,.145,.29],[.078,.25,.429],'coat',.018).rotation.x=-.5;
-    this.box(arm,'coat-cuff',[.152,.119,.055],[.064,.192,.298],'polymer',.008).rotation.x=-.5;
+    // The elbow drops below the controls as the wrist rises into view.
+    const forearm=this.box(arm,'forearm-armored-casing',[.116,.095,.24],[.055,.018,.208],'dark',.012);forearm.rotation.x=.32;
+    for(const x of [-.028,.068])this.cylinder(arm,'hydraulic-chrome-piston',.012,.23,[x,.018,.207],'chrome').rotation.x+=.32;
+    this.box(arm,'forearm-exposed-circuit',[.050,.012,.090],[.047,.084,.19],'polymer',.002).rotation.x=.32;
+    for(let i=0;i<3;i++)this.box(arm,'wrist-status-diode',[.011,.006,.014],[.030+i*.015,.098,.166],'green',.001);
+    this.box(arm,'noir-coat-sleeve',[.148,.145,.29],[.078,-.07,.429],'coat',.018).rotation.x=.32;
+    this.box(arm,'coat-cuff',[.152,.119,.055],[.064,-.012,.298],'polymer',.008).rotation.x=.32;
     this.cylinder(arm,'wrist-service-bolt',.008,.012,[-.035,.044,.08],'brass','x',8);
   }
 
@@ -240,7 +248,7 @@ export class WeaponModels {
   }
 
   private buildFist():void {
-    const asset=this.asset('fist',[0,0,-.1],0xffd89d);this.mechanicalArm(asset.root,[0,-.07,-.05]);
+    const asset=this.asset('fist',[0,0,-.1],0xffd89d);this.mechanicalArm(asset.root,[0,-.11,-.10]);
     this.batchStaticParts(asset.root,asset);
   }
 
@@ -253,8 +261,16 @@ export class WeaponModels {
     this.box(root,`${id}-trigger-guard`,[.075,.054,.012],[0,-.047,-.018],'dark',.003);
     this.box(root,`${id}-trigger`,[.009,.028,.012],[.022,-.041,-.014],'chrome',.002);
     if(id==='revolver') {
-      this.box(root,'revolver-breech',[.085,.082,.146],[0,.035,-.041],'steel',.01);
-      this.box(root,'revolver-barrel-shroud',[.058,.065,.22],[0,.049,-.232],'steel',.009);
+      this.box(root,'revolver-breech',[.077,.076,.146],[0,.035,-.041],'steel',.01);
+      this.cylinder(root,'revolver-barrel',.030,.22,[0,.05,-.232],'steel','z',16);
+      this.box(root,'revolver-barrel-shroud',[.039,.016,.218],[0,.078,-.232],'dark',.003);
+      for(let i=0;i<6;i++)this.box(root,'sight-rib',[.041,.005,.012],[0,.087,-.15-i*.029],'steel',.001);
+      for(const side of [-1,1]){
+        this.cylinder(root,'revolver-ejector',.008,.19,[side*.027,.033,-.226],'chrome','z',9);
+        this.box(root,'rear-sight-blade',[.012,.013,.012],[side*.018,.094,.035],'dark',.002);
+        this.box(root,'rear-tritium',[.006,.005,.003],[side*.018,.096,.042],'green',.001);
+      }
+      this.box(root,'front-tritium',[.007,.009,.006],[0,.096,-.302],'green',.001);
       this.cylinder(root,'revolver-bore',.019,.013,[0,.042,-.345],'dark');
       this.box(root,'revolver-front-sight',[.013,.020,.023],[0,.091,-.316],'dark',.002);
       this.box(root,'revolver-rear-sight',[.042,.015,.021],[0,.084,.03],'dark',.002);

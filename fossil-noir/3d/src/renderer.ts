@@ -16,6 +16,8 @@ import {EnhancedDressing} from './enhanced-dressing';
 import {WeaponModels} from './weapon-models';
 import {RenderEffects} from './render-effects';
 import {AdaptiveResolution,renderProfile} from './graphics-policy';
+import {SpecimenAtlas} from './specimen';
+import {mobileFinish,paintFitting,wetStreet} from './district-light';
 import {CreatureSkin} from './creature-skin';
 import type {EnemyKind,EnemyDef,GameState,Settings,Wall,PickupDef,DestructibleDef,LevelData} from './types';
 
@@ -58,6 +60,8 @@ export class Renderer {
  private effectAlpha=new THREE.InstancedBufferAttribute(new Float32Array(192),1).setUsage(THREE.DynamicDrawUsage);
  private dummy=new THREE.Object3D();
  private snapGrid=new THREE.Vector2(640,400);
+ focusing=false;
+ private zoom=0;
  private clock=0;
  private cameraStride=0;
  private cameraMotion=0;
@@ -77,6 +81,15 @@ export class Renderer {
  private enhancedMaterials=new Map<THREE.Material,THREE.Material>();
  private originalMaterials=new Map<THREE.Material,THREE.Material>();
  private enhanced=false;
+ private readonly mobile=this.touchDevice();
+ private readonly specimens=new SpecimenAtlas();
+ private readonly frustum=new THREE.Frustum();
+ private readonly clip=new THREE.Matrix4();
+ private readonly bounds=new THREE.Sphere();
+ private signSheet?:THREE.MeshBasicMaterial;
+ private signCount=0;
+ private readonly fittings=new THREE.MeshBasicMaterial({vertexColors:true});
+ private readonly sections:{mesh:THREE.Mesh;z:number}[]=[];
  private settingsKey='';
  private readonly adaptive=new AdaptiveResolution();
  private shadowClock=0;
@@ -100,17 +113,20 @@ export class Renderer {
   this.moon=new THREE.DirectionalLight(0xb9c8e3,1.12);this.moon.position.set(-10,25,12);this.scene.add(this.moon,this.moon.target);
   this.moon.shadow.mapSize.set(1024,1024);this.moon.shadow.camera.left=-18;this.moon.shadow.camera.right=18;this.moon.shadow.camera.top=18;this.moon.shadow.camera.bottom=-18;
   this.moon.shadow.camera.near=.1;this.moon.shadow.camera.far=75;this.moon.shadow.bias=-.0004;this.moon.shadow.normalBias=.035;
-  const warm=new THREE.DirectionalLight(0xffd3a2,.42);warm.position.set(-18,8,3);this.scene.add(warm);
-  const green=new THREE.DirectionalLight(0x83eebc,.22);green.position.set(7,9,-25);this.scene.add(green);
+  const warm=new THREE.DirectionalLight(0xffb86a,.54);warm.position.set(-18,8,3);this.scene.add(warm);
+  const green=new THREE.DirectionalLight(0x65dfff,1.3);green.position.set(7,9,-25);this.scene.add(green);
   this.scene.add(this.muzzleLight,this.blastLight);
   for(const kind of ['brick','metal','concrete','crate','floor','labfloor','road','ceiling','door','fuel']){const m=new THREE.MeshLambertMaterial({map:createRetroTexture(kind)});this.retroMaterial(m);this.mats.set(kind,m);this.surfaceKinds.set(m,kind)}
-  if((this.level.chapterId??0)===0)this.buildLevel();else this.buildCampaignLevel();this.flush();
+  if((this.level.chapterId??0)===0)this.buildLevel();else this.buildCampaignLevel();
   for(const d of this.level.doors)this.buildDoor(d);
+  this.flush();
+  this.mats.set('fittings',this.fittings);
+  this.mats.set('specimen-atlas',this.specimens.material);
   for(const prop of this.level.destructibles??[])this.buildDestructible(prop);
   for(const e of this.level.enemies)this.ensureEnemy(e);
   for(const p of this.level.pickups){const group=this.buildPickup(p);group.position.set(p.x,.5,p.z);this.scene.add(group);this.pickupGroups.set(p.id,group)}
-  this.mountRig=buildCreatureRig('raptor',true,(color,emissive=0)=>this.creatureMaterial('raptor',true,color,emissive));this.mountRig.root.position.set(this.level.mount.x,0,this.level.mount.z);this.mountRig.root.rotation.y=this.mountHeading;this.scene.add(this.mountRig.root);
-  this.mountSkin=new CreatureSkin(this.mountRig);this.mountSkin.setEnabled(false);
+  this.mountRig=buildCreatureRig('raptor',true,(color,emissive=0)=>this.creatureMaterial('raptor',true,color,emissive),this.mobile);this.mountRig.root.position.set(this.level.mount.x,0,this.level.mount.z);this.mountRig.root.rotation.y=this.mountHeading;this.scene.add(this.mountRig.root);
+  this.mountSkin=new CreatureSkin(this.mountRig);this.specimens.pack(this.mountSkin.mesh,0);this.mountSkin.setEnabled(false);
   this.effectMat=new THREE.MeshBasicMaterial({color:0xffffff,map:createEffectTexture(),transparent:true,opacity:.94,alphaTest:.07,depthWrite:false});
   this.effectMat.onBeforeCompile=shader=>{
    shader.vertexShader='attribute float effectTile;\nattribute float effectAlpha;\nvarying float vEffectTile;\nvarying float vEffectAlpha;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvEffectTile=effectTile;vEffectAlpha=effectAlpha;');
@@ -128,6 +144,7 @@ diffuseColor *= texture2D(map,atlasUV);diffuseColor.a *= vEffectAlpha;
  }
  // Half-pixel world snapping keeps the retro edges stable enough to read painted detail.
  private retroMaterial(m:THREE.MeshLambertMaterial){
+  if(this.mobile)return;
   m.onBeforeCompile=shader=>{shader.uniforms.retroGrid={value:this.snapGrid};shader.vertexShader='uniform vec2 retroGrid;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
 if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p*retroGrid+0.5)/retroGrid*gl_Position.w;}`)};
   m.customProgramCacheKey=()=> 'fossil-retro-vertex-v1';
@@ -140,6 +157,9 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
  }
  private addGeometry(geo:THREE.BufferGeometry,mat:THREE.Material,x:number,y:number,z:number,rx=0,ry=0,rz=0){
   const m=new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(1,1,1));geo.applyMatrix4(m);if(!geo.attributes.normal)geo.computeVertexNormals();
+  if(this.mobile&&(mat instanceof THREE.MeshLambertMaterial||mat instanceof THREE.MeshBasicMaterial)&&!mat.map&&!mat.transparent&&mat.side===THREE.FrontSide){
+   paintFitting(geo,mat);mat=this.fittings;
+  }
   const group=this.batches.get(mat)||[];group.push(geo);this.batches.set(mat,group);
  }
  private box(x:number,y:number,z:number,w:number,h:number,d:number,mat:THREE.Material,ry=0){
@@ -147,12 +167,53 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   for(let i=0;i<pos.count;i++){const nx=Math.abs(normal.getX(i)),ny=Math.abs(normal.getY(i));uv.setXY(i,nx>.5?pos.getZ(i)/2:pos.getX(i)/2,ny>.5?pos.getZ(i)/2:pos.getY(i)/2)}
   this.addGeometry(geo,mat,x,y,z,0,ry);
  }
- private flush(){for(const [mat,geos]of this.batches){const merged=mergeGeometries(geos,false)!;this.scene.add(new THREE.Mesh(merged,mat));for(const g of geos)g.dispose()}this.batches.clear()}
+ private flush(){
+  for(const [mat,geos]of this.batches){
+   const sections=new Map<number,THREE.BufferGeometry[]>();
+   for(const g of geos){
+    let z=Infinity;
+    if(this.mobile&&(this.level.chapterId??0)===0){
+     g.computeBoundingBox();
+     const {min,max}=g.boundingBox!;
+     // Never hide a facade, skyline or a mesh straddling a doorway.
+     if(min.y>4.5&&max.z<3.7)z=-8;
+     else if(max.y<4.2&&min.z>4.35)z=8;
+     else if(max.y<4.2&&max.z<3.7&&min.z>-19.6)z=-8;
+     else if(max.y<4.2&&max.z<-20.4&&min.z>-31.8)z=-27;
+     else if(max.y<4.2&&max.z<-32.6)z=-40;
+    }
+    const group=sections.get(z)??[];group.push(g);sections.set(z,group);
+   }
+   for(const [z,parts]of sections){
+    const merged=mergeGeometries(parts,false)!;
+    const mesh=new THREE.Mesh(merged,mat);
+    this.scene.add(mesh);
+    if(Number.isFinite(z))this.sections.push({mesh,z});
+    for(const g of parts)g.dispose();
+   }
+  }
+  this.batches.clear();
+ }
  private sign(text:string,x:number,y:number,z:number,width=3,height=.8,ry=0,fg='#86ffb8',bg='#101b20'){
-  const t=signTexture(text,fg,bg);const m=new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide});this.mats.set(`sign-${this.mats.size}`,m);const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,height),m);mesh.position.set(x,y,z);mesh.rotation.y=ry;this.scene.add(mesh);return mesh;
+  const t=signTexture(text,fg,bg);
+  if(this.signCount<128){
+   if(!this.signSheet){
+    const sheet=document.createElement('canvas');sheet.width=2048;sheet.height=1024;
+    const map=new THREE.CanvasTexture(sheet);map.colorSpace=THREE.SRGBColorSpace;
+    this.signSheet=new THREE.MeshBasicMaterial({map,side:THREE.DoubleSide});
+   }
+   const index=this.signCount++,col=index%8,row=index>>3;
+   const map=this.signSheet.map!;
+   (map.image as HTMLCanvasElement).getContext('2d')!.drawImage(t.image,col*256,row*64);t.dispose();
+   const g=new THREE.PlaneGeometry(width,height),uv=g.attributes.uv;
+   for(let i=0;i<uv.count;i++)uv.setXY(i,(col+.01+uv.getX(i)*.98)/8,(15-row+.025+uv.getY(i)*.95)/16);
+   this.addGeometry(g,this.signSheet,x,y,z,0,ry);return;
+  }
+  const m=new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide});this.mats.set(`sign-${this.mats.size}`,m);const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,height),m);mesh.position.set(x,y,z);mesh.rotation.y=ry;this.scene.add(mesh);return mesh;
  }
  private lamp(x:number,y:number,z:number,color=0x88ffc0,vertical=false){
   this.box(x,y,z,vertical?.08:1.2,vertical?1.9:.09,.1,this.mat(0xb3ead0,color));
+  if(this.mobile)return;
   const bulb=new THREE.Mesh(new THREE.BoxGeometry(vertical?.09:1.22,vertical?1.95:.1,.11),this.basic(color));bulb.position.set(x,y,z+.015);this.scene.add(bulb);this.lamps.push(bulb);
  }
  private buildCampaignLevel(){
@@ -195,7 +256,7 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
    const key=`boss-${e.boss}-${color}`;let tinted=this.mats.get(key);
    if(!tinted){tinted=material.clone();(tinted as THREE.MeshLambertMaterial).color.setHex(bossTint);this.mats.set(key,tinted)}
    return tinted;
-  });
+  },this.mobile);
   if(e.boss){
    rig.root.scale.setScalar(e.boss==='omega'?1.75:1.7);
    // Crown organisms retain a dinosaur silhouette; joint-bound hardware and
@@ -212,7 +273,7 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
    }
   }
   rig.root.position.set(e.x,0,e.z);this.enemyGroups.set(e.id,rig);this.scene.add(rig.root);
-  const skin=new CreatureSkin(rig);skin.setEnabled(this.enhanced);this.enemySkins.set(e.id,skin);if(this.enhanced)this.applyMaterials(rig.root,true);return rig;
+  const skin=new CreatureSkin(rig);this.specimens.pack(skin.mesh,rnd(e.x+e.z*3)*2-1);skin.setEnabled(this.enhanced);this.enemySkins.set(e.id,skin);if(this.enhanced)this.applyMaterials(rig.root,true);return rig;
  }
  private removeTransientGroup(group:THREE.Group){
   group.removeFromParent();
@@ -232,6 +293,31 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   for(const w of this.level.walls){this.box(w.x,(w.y??0)+w.h/2,w.z,w.w,w.h,w.d,M(w.material));
    if(w.h>3&&w.d<1){this.box(w.x,.15,w.z+.03,w.w,.25,w.d+.04,this.mat(0x17292b));this.box(w.x,3.08,w.z+.035,w.w,.1,w.d+.08,this.mat(0x3f6157))}
   }
+  // Recessed door runners, paired pressure lines and an illuminated access
+  // reader give the starting office depth. Keep the 3 m opening clear.
+  for(const side of [-1,1]){
+   const x=side*1.63;
+   this.box(x,1.63,4.32,.25,3.26,.19,M('metal'));
+   this.box(x-side*.074,1.63,4.425,.045,3.24,.05,this.mat(0x162632));
+   this.box(x,1.63,4.425,.038,2.77,.034,this.mat(0x869596));
+   for(const y of [.23,.42,1.18,2.31,2.86,3.14]){
+    this.box(x,y,4.456,.227,.072,.062,this.mat(0x30434a));
+    this.addGeometry(new THREE.CylinderGeometry(.024,.024,.02,6),this.mat(0x89908d),x,y,4.49,Math.PI/2);
+   }
+   this.box(side*2.7,.58,4.321,1.85,.88,.073,M('metal'));
+   this.box(side*2.7,1.02,4.383,1.93,.055,.098,this.mat(0x233440));
+   for(const offset of [0,.083])this.addGeometry(new THREE.CylinderGeometry(.027,.027,2.92,8),this.mat(0x756963),side*(2.76+offset),1.46,4.37);
+   for(const y of [.41,1.26,2.28,2.8])this.box(side*2.8,y,4.40,.23,.041,.046,this.mat(0x213340));
+   this.box(side*2.16,2.54,4.363,.79,.142,.102,this.mat(0x243841));
+   this.box(side*2.16,2.52,4.421,.66,.047,.014,this.basic(side<0?0xffbe6c:0x96edff));
+  }
+  this.box(0,3.2,4.36,3.52,.177,.23,M('metal'));
+  this.box(0,3.18,4.489,2.64,.045,.02,this.basic(0x9de8d0));
+  this.box(2.07,1.57,4.384,.385,.627,.14,this.mat(0x152631));
+  this.box(2.07,1.74,4.459,.31,.16,.021,this.basic(0x23665c));
+  this.sign('UNLOCKED',2.07,1.741,4.475,.29,.097,0,'#95ffda','#123834');
+  for(let i=0;i<12;i++)this.box(1.984+i%3*.085,1.574-Math.floor(i/3)*.061,4.46,.067,.039,.023,this.mat(i===11?0x63ac97:0x86918d));
+  this.sign('VESPER / DISTRICT 01',-2.2,1.83,4.316,.77,.48,0,'#d7c69a','#202829');
   // Exterior high rises, trim, windows, rooftop machinery and exposed city skyline.
   for(let side=-1;side<=1;side+=2)for(let j=0;j<5;j++){
    const z=1-j*5;const h=8+rnd(j+side+10)*10,x=side*17;
@@ -262,7 +348,7 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
    const x=p.x,z=p.z,r=p.rotation??0;
    if(p.kind==='neon')continue; // The district's large, distinct shop signs replace the repeated plaques.
    if(['office-sign','facility-sign','sign'].includes(p.kind)){
-    const isNeon=p.kind==='neon';const y=p.kind==='office-sign'?3.05:p.kind==='facility-sign'?4.15:isNeon?4.9:3.6;
+    const isNeon=p.kind==='neon';const y=p.kind==='office-sign'?3.75:p.kind==='facility-sign'?4.15:isNeon?4.9:3.6;
     this.sign(p.label??'',x,y,z,p.kind==='facility-sign'?9:isNeon?4.8:5,p.kind==='facility-sign'?1.3:.85,r,isNeon&&z<-3?'#ff7095':'#96ffc9');
    }else if(p.kind==='portrait'){
     const material=new THREE.MeshBasicMaterial({map:portraitTexture()});this.mats.set('portrait',material);const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.12),material);mesh.position.set(x,2.1,z);mesh.rotation.y=Math.PI;this.scene.add(mesh);this.box(x,2.1,z+.08,1.04,1.27,.06,this.mat(0x5b5b42));
@@ -409,6 +495,23 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
  }
  private mesh(geo:THREE.BufferGeometry,mat:THREE.Material,x:number,y:number,z:number,parent:THREE.Group){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m}
  private localBox(parent:THREE.Group,x:number,y:number,z:number,w:number,h:number,d:number,color:number,emissive=0){return this.mesh(new THREE.BoxGeometry(w,h,d),this.mat(color,emissive),x,y,z,parent)}
+ private mergeFittings(group:THREE.Group){
+  const parts:THREE.BufferGeometry[]=[];
+  for(const child of [...group.children]){
+   if(!(child instanceof THREE.Mesh))continue;
+   const mat=child.material;
+   if(!(mat instanceof THREE.MeshLambertMaterial||mat instanceof THREE.MeshBasicMaterial)||mat.map||mat.transparent)continue;
+   child.updateMatrix();
+   const g=child.geometry.index?child.geometry.toNonIndexed():child.geometry.clone();
+   g.applyMatrix4(child.matrix);
+   paintFitting(g,mat);parts.push(g);
+   child.geometry.dispose();child.removeFromParent();
+  }
+  if(parts.length){
+   group.add(new THREE.Mesh(mergeGeometries(parts,false)!,this.fittings));
+   for(const g of parts)g.dispose();
+  }
+ }
  private buildDestructible(prop:DestructibleDef){
   const group=new THREE.Group();group.position.set(prop.x,prop.y,prop.z);group.name=`shootable-${prop.id}`;
   if(prop.kind==='barrel'){
@@ -434,6 +537,7 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   }else{
    for(let i=0;i<12;i++){const shard=this.mesh(new THREE.PlaneGeometry(.05+rnd(i)*.13,.08+rnd(i+2)*.17),this.basic(0x9dbcc0),-.10,.017,-prop.d/2+i*prop.d/12,ruin);shard.rotation.set(-Math.PI/2,0,i*2.1);}
   }
+  if(this.mobile){this.mergeFittings(group);this.mergeFittings(ruin);}
   this.scene.add(group,ruin);this.propGroups.set(prop.id,group);this.propRuins.set(prop.id,ruin);
  }
  private buildDoor(d:LevelData['doors'][number]){
@@ -468,7 +572,16 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
  private buildPickup(item:PickupDef){
   const {kind,ammoFor}=item,group=new THREE.Group();group.name=`pickup-${item.id}`;
   const palette={health:0xeabda1,armor:0x4ba9b4,ammo:0xc39945,keycard:0x78ee9d,evidence:0xc8b786,revolver:0xaebcb1,shotgun:0xd99863,plasma:0x63e89b,machinegun:0x768785,railgun:0x7ebeff,arc:0xb6a1ff};const col=palette[kind==='ammo'&&ammoFor?ammoFor:kind];
-  if(kind==='health'){this.localBox(group,0,0,0,.55,.34,.3,0xc4d1bf);this.localBox(group,0,0,.16,.3,.08,.015,0xc64141);this.localBox(group,0,0,.161,.08,.27,.015,0xc64141)}
+  if(kind==='revolver'){
+   this.localBox(group,0,.022,0,.146,.119,.079,0x293d48);
+   this.localBox(group,.168,.056,0,.2,.06,.051,0x697f8a);
+   this.localBox(group,.166,.092,0,.211,.014,.026,0xc0cace);
+   this.localBox(group,.252,.106,0,.012,.02,.018,0xa0e7ce);
+   this.localBox(group,-.094,-.078,0,.077,.166,.061,0x553928).rotation.z=-.33;
+   this.mesh(new THREE.CylinderGeometry(.057,.057,.086,12),this.mat(0xaab8bc),.006,.019,0,group).rotation.z=Math.PI/2;
+   this.mesh(new THREE.TorusGeometry(.045,.009,5,12),this.mat(0xb59360),-.005,-.05,0,group);
+  }
+  else if(kind==='health'){this.localBox(group,0,0,0,.55,.34,.3,0xc4d1bf);this.localBox(group,0,0,.16,.3,.08,.015,0xc64141);this.localBox(group,0,0,.161,.08,.27,.015,0xc64141)}
   else if(kind==='armor'){this.localBox(group,0,0,0,.45,.42,.24,col);this.localBox(group,0,.26,0,.22,.13,.2,0x93c7b3);for(const s of [-1,1])this.localBox(group,s*.27,.1,0,.1,.3,.22,col)}
   else if(kind==='ammo'){
    this.localBox(group,0,0,0,.5,.3,.35,0x303a3b);this.localBox(group,0,.09,.184,.4,.08,.025,col);
@@ -478,13 +591,14 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   else if(kind==='keycard'){this.localBox(group,0,0,0,.35,.23,.02,0x88bc9a);this.localBox(group,0,.04,-.015,.33,.04,.02,0x213d33);this.localBox(group,.08,-.06,-.016,.07,.055,.02,0xe5cd77)}
   else if(kind==='evidence'){this.localBox(group,0,0,0,.42,.02,.48,col);for(let i=0;i<5;i++)this.localBox(group,0,.016,-.15+i*.07,.24,.009,.018,0x495747)}
   else{
-   this.localBox(group,0,0,0,kind==='revolver'?.35:kind==='railgun'?.95:.7,.13,.2,col);this.localBox(group,.27,0,0,kind==='railgun'?.65:.4,.06,.07,0x64786f);this.localBox(group,-.11,-.15,0,.12,.22,.12,0x403c32);
+   this.localBox(group,0,0,0,kind==='railgun'?.95:.7,.13,.2,col);this.localBox(group,.27,0,0,kind==='railgun'?.65:.4,.06,.07,0x64786f);this.localBox(group,-.11,-.15,0,.12,.22,.12,0x403c32);
    if(kind==='plasma'||kind==='arc')for(const z of [-.105,.105])this.localBox(group,0,.07,z,.37,.06,.035,col,0x242a36);
    if(kind==='railgun')this.localBox(group,.07,.15,0,.38,.08,.075,0x273e52);
   }
+  if(this.mobile)this.mergeFittings(group);
   const ringMat=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.6,side:THREE.DoubleSide});
   ringMat.forceSinglePass=true;
-  const ring=new THREE.Mesh(new THREE.RingGeometry(.28,.36,12),ringMat);ring.rotation.x=-Math.PI/2;ring.position.y=-.43;group.add(ring);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.28,.36,12),ringMat);ring.rotation.x=-Math.PI/2;ring.position.y=kind==='revolver'?-.19:-.43;group.add(ring);
   // Ammunition cartridges and repeated armor parts rotate as one object.
   // Merge those rigid parts per surface instead of drawing every small box.
   const batches=new Map<THREE.Material,THREE.Mesh[]>();
@@ -502,28 +616,31 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   const names=['map','normalMap','bumpMap','roughnessMap','metalnessMap','emissiveMap','alphaMap','aoMap'] as const;
   for(const name of names){const texture=(material as unknown as Record<string,unknown>)[name];if(!(texture instanceof THREE.Texture))continue;
    const mag=enhanced?THREE.LinearFilter:THREE.NearestFilter,min=enhanced?THREE.LinearMipmapLinearFilter:THREE.NearestFilter;
-   if(texture.magFilter!==mag||texture.minFilter!==min){texture.magFilter=mag;texture.minFilter=min;texture.generateMipmaps=enhanced;texture.anisotropy=enhanced?Math.min(4,this.renderer.capabilities.getMaxAnisotropy()):1;texture.needsUpdate=true;}
+   if(texture.magFilter!==mag||texture.minFilter!==min){texture.magFilter=mag;texture.minFilter=min;texture.generateMipmaps=enhanced;texture.anisotropy=enhanced?Math.min(this.mobile?2:4,this.renderer.capabilities.getMaxAnisotropy()):1;texture.needsUpdate=true;}
   }
  }
  private applyMaterials(root:THREE.Object3D,enhanced:boolean){
   root.traverse(object=>{if(!(object instanceof THREE.Mesh))return;
+   if(object.userData.rigidSkinSource&&enhanced)return;
    const convert=(material:THREE.Material)=>{
+    if(material===this.specimens.material)return material;
     const original=this.originalMaterials.get(material)??material;
     if(!enhanced){this.textureFiltering(original,false);return original;}
     let modern=this.enhancedMaterials.get(original);
     if(!modern){const kind=this.surfaceKinds.get(original),campaign=(original as THREE.MeshLambertMaterial).map?.name;
-     modern=kind?createSurfaceMaterial(kind):campaign?.startsWith('campaign:')&&(original instanceof THREE.MeshLambertMaterial||original instanceof THREE.MeshPhongMaterial)?createCampaignSurface(campaign.slice(9),original):enrichSurfaceMaterial(original);
-     if(modern instanceof THREE.MeshStandardMaterial&&original.name.startsWith('fossil-creature-')){
-      const hide=original.name.includes('-hide-');if(modern.emissiveMap)modern.emissiveIntensity=.055;modern.roughness=hide?.88:.7;modern.metalness=hide?0:.18;
-      if(hide&&modern.map){modern.color.multiplyScalar(.8);modern.bumpMap=modern.map.clone();modern.bumpMap.colorSpace=THREE.NoColorSpace;modern.bumpScale=.014;}
+     modern=kind?createSurfaceMaterial(kind):this.mobile?original:campaign?.startsWith('campaign:')&&(original instanceof THREE.MeshLambertMaterial||original instanceof THREE.MeshPhongMaterial)?createCampaignSurface(campaign.slice(9),original):enrichSurfaceMaterial(original);
+     if(this.mobile&&kind&&modern instanceof THREE.MeshStandardMaterial){
+      const simple=mobileFinish(modern,kind,(this.level.chapterId??0)===0);
+      modern.dispose();modern=simple;
      }
+     if(modern instanceof THREE.MeshStandardMaterial&&kind==='road'&&(this.level.chapterId??0)===0)wetStreet(modern);
      this.enhancedMaterials.set(original,modern);if(modern!==original)this.originalMaterials.set(modern,original);}
     this.textureFiltering(modern,true);return modern;
    };
    object.material=Array.isArray(object.material)?object.material.map(convert):convert(object.material);
    const surfaces=Array.isArray(object.material)?object.material:[object.material];
-   object.receiveShadow=enhanced&&surfaces.some(m=>m instanceof THREE.MeshStandardMaterial);
-   object.castShadow=enhanced&&!(object instanceof THREE.InstancedMesh)&&surfaces.some(m=>m instanceof THREE.MeshStandardMaterial&&!m.transparent);
+   object.receiveShadow=enhanced&&surfaces.some(m=>m===this.specimens.material||m instanceof THREE.MeshStandardMaterial);
+   object.castShadow=enhanced&&!(object instanceof THREE.InstancedMesh)&&surfaces.some(m=>m===this.specimens.material||m instanceof THREE.MeshStandardMaterial&&!m.transparent);
   });
  }
  private touchDevice(){return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||(navigator.maxTouchPoints>0&&matchMedia('(pointer: coarse)').matches);}
@@ -531,28 +648,32 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   const rect=this.canvas.getBoundingClientRect(),vw=rect.width||innerWidth||640,vh=rect.height||innerHeight||400;
   const profile=renderProfile(settings,vw,vh,this.touchDevice(),this.adaptive.scale),wasEnhanced=this.enhanced;
   this.enhanced=profile.enhanced;
-  if(this.enhanced&&!this.environment){
+  if(this.enhanced&&!this.weaponModels){
    const pmrem=new THREE.PMREMGenerator(this.renderer),room=new RoomEnvironment();
    this.environment=pmrem.fromScene(room,.04);room.dispose();pmrem.dispose();
    this.scene.environment=this.environment.texture;this.scene.environmentIntensity=.32;
-   this.weaponModels=new WeaponModels();this.enhancedDressing=new EnhancedDressing(this.scene,this.level);
-   this.post=new RenderEffects(this.renderer,this.scene,this.camera,r=>{if(this.frameState)this.weaponModels!.render(r,this.frameState,this.frameDt,this.camera.aspect);});
+   this.weaponModels=new WeaponModels(this.environment.texture);this.enhancedDressing=new EnhancedDressing(this.scene,this.level);
+   if(!this.mobile)this.post=new RenderEffects(this.renderer,this.scene,this.camera,r=>{if(this.frameState)this.weaponModels!.render(r,this.frameState,this.frameDt,this.camera.aspect,this.zoom);});
   }
-  this.applyMaterials(this.scene,this.enhanced);
-  for(const skin of this.enemySkins.values())skin.setEnabled(this.enhanced);this.mountSkin.setEnabled(this.enhanced);
-  this.atmosphere.setEnhanced(this.enhanced);
-  if(wasEnhanced!==this.enhanced){this.effectMat.map?.dispose();this.effectMat.map=createEffectTexture(this.enhanced);this.effectMat.needsUpdate=true;}
-  // Enhancement is a presentation choice: no level collision or save data changes.
-  const dressing=this.scene.getObjectByName('enhanced-dressing');if(dressing)dressing.visible=this.enhanced;
-  this.scene.environment=this.enhanced?this.environment?.texture??null:null;
-  this.renderer.toneMapping=this.enhanced?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;
-  this.renderer.toneMappingExposure=1.12;
-  this.hemisphere.intensity=this.enhanced?1.65:1.38;this.moon.intensity=this.enhanced?2.1:1.12;
+  if(!this.settingsKey||wasEnhanced!==this.enhanced){
+   this.applyMaterials(this.scene,this.enhanced);
+   for(const skin of this.enemySkins.values())skin.setEnabled(this.enhanced);this.mountSkin.setEnabled(this.enhanced);
+   this.atmosphere.setEnhanced(this.enhanced);
+   if(wasEnhanced!==this.enhanced){this.effectMat.map?.dispose();this.effectMat.map=createEffectTexture(this.enhanced);this.effectMat.needsUpdate=true;}
+   // Enhancement is a presentation choice: no level collision or save data changes.
+   const dressing=this.scene.getObjectByName('enhanced-dressing');if(dressing)dressing.visible=this.enhanced;
+   this.scene.environment=this.enhanced?this.environment?.texture??null:null;
+   this.renderer.toneMapping=this.enhanced?(this.mobile?THREE.ReinhardToneMapping:THREE.ACESFilmicToneMapping):THREE.NoToneMapping;
+  }
+  this.renderer.toneMappingExposure=1.06;
+  this.hemisphere.intensity=this.enhanced?1.15:1.38;this.moon.intensity=this.enhanced?1.76:1.12;
+  this.hemisphere.color.setHex(this.enhanced?0x99bddd:0xb9c9df);
+  this.moon.color.setHex(this.enhanced?0xffdda8:0xb9c8e3);
   this.renderer.shadowMap.enabled=profile.shadows;this.renderer.shadowMap.type=THREE.PCFShadowMap;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=profile.shadows;
   this.moon.castShadow=profile.shadows;
   this.renderer.setSize(profile.width,profile.height,false);this.post?.resize(profile.width,profile.height,profile.bloom);
   this.snapGrid.set(profile.width*(profile.width===640?1:.5),profile.height*(profile.width===640?1:.5));
-  this.camera.aspect=vw/vh;this.camera.updateProjectionMatrix();this.canvas.style.imageRendering=this.enhanced?'auto':'pixelated';
+  this.camera.aspect=vw/vh;this.camera.fov=this.mobile&&this.enhanced?(vw>vh?62:82):76;this.camera.updateProjectionMatrix();this.canvas.style.imageRendering=this.enhanced?'auto':'pixelated';
   this.viewport={width:vw,height:vh};this.lastResolution=settings.resolution;
   this.settingsKey=`${settings.rendering}-${settings.resolution}-${settings.quality}`;
   this.resetContext=true;
@@ -567,6 +688,13 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   this.renderer.info.reset();
   if(this.settingsKey!==`${settings.rendering}-${settings.resolution}-${settings.quality}`)this.resize(settings);this.clock+=dt;const p=state.player;
   if(this.enhanced&&settings.resolution==='auto'&&dt>0&&this.adaptive.update(performance.now()))this.resize(settings);
+  const goal=this.focusing?1:0;
+  if(this.zoom!==goal){
+   this.zoom+= (goal-this.zoom)*(1-Math.exp(-dt*15));
+   if(Math.abs(this.zoom-goal)<.002||!dt)this.zoom=goal;
+   this.camera.zoom=1+this.zoom*.55;
+   this.camera.updateProjectionMatrix();
+  }
   const last=this.previousPlayer,travel=last?Math.hypot(p.x-last.x,p.z-last.z):0;
   if(last&&state.time<last.time){this.cameraStride=0;this.cameraMotion=0;this.lastMountPosition=undefined;this.mountHeading=-.7;}
   const actualMove=dt>0&&travel<1.5?travel:0;
@@ -574,24 +702,27 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   if(dt>0)this.cameraMotion+=(Math.min(1,actualMove/Math.max(dt,.001)/4.4)-this.cameraMotion)*(1-Math.exp(-dt*15));
   this.previousPlayer={x:p.x,z:p.z,time:state.time};
   const eye=p.crouching?.9:p.mounted?2.6:1.65;
-  const speedBob=state.status==='playing'?Math.sin(this.cameraStride*(p.mounted?4.3:8.2))*this.cameraMotion*(p.mounted?.032:.016):0;
+  const speedBob=state.status==='playing'?Math.sin(this.cameraStride*(p.mounted?4.3:8.2))*this.cameraMotion*(1-this.zoom*.8)*(p.mounted?.032:.016):0;
   this.camera.position.set(p.x,p.y+eye+speedBob,p.z);this.camera.rotation.set(p.pitch+(p.recoil*.012),p.yaw,0,'YXZ');
+  this.camera.updateMatrixWorld();
+  this.frustum.setFromProjectionMatrix(this.clip.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse));
+  for(const part of this.sections)part.mesh.visible=this.sectorVisible(part.z,state);
   if(this.enhanced){
    this.shadowClock+=dt;
    if(this.renderer.shadowMap.enabled&&this.shadowClock>.075){this.shadowClock=0;this.moon.position.set(p.x-10,25,p.z+12);this.moon.target.position.set(p.x,0,p.z);this.renderer.shadowMap.needsUpdate=true;}
    // A constant nearby-light budget avoids evaluating the whole campaign's lamps per pixel.
    const near=[...this.lights].sort((a,b)=>a.position.distanceToSquared(this.camera.position)-b.position.distanceToSquared(this.camera.position));
-   for(let i=0;i<near.length;i++)near[i].visible=settings.quality==='high'&&i<4;
+   for(let i=0;i<near.length;i++)near[i].visible=settings.quality==='high'&&i<(this.mobile?2:4);
   }
   this.muzzleLight.visible=settings.quality==='high'&&!p.mounted&&p.owned.includes(p.weapon);
   this.muzzleLight.intensity=Math.max(0,p.recoil-.58)*26;
   this.muzzleLight.color.setHex(p.weapon==='plasma'?0x65ff9e:p.weapon==='arc'?0xb6a1ff:p.weapon==='railgun'?0x80c8ff:0xffcf8b);
   this.muzzleLight.position.set(p.x-Math.sin(p.yaw)*.65+Math.cos(p.yaw)*.20,p.y+eye-.15,p.z-Math.cos(p.yaw)*.65-Math.sin(p.yaw)*.20);
   this.blastLight.visible=false;this.blastLight.intensity=0;
-  for(const d of state.doors){const g=this.doorGroups.get(d.id);if(g)g.position.y=d.open*3.4}
+  for(const d of state.doors){const g=this.doorGroups.get(d.id);if(g){g.position.y=d.open*3.4;g.visible=this.sectorVisible(d.z,state)}}
   for(const e of state.enemies){
    const rig=this.ensureEnemy(e);
-   rig.root.visible=this.sectorVisible(e.z,state)&&Math.hypot(e.x-p.x,e.z-p.z)<65;
+   rig.root.visible=this.sectorVisible(e.z,state)&&Math.hypot(e.x-p.x,e.z-p.z)<65&&this.inView(e.x,e.z,e.boss?5.8:e.kind==='raptor'?2.9:2);
    // Simulation continues out of view. Finish any death pose before skipping it.
    if(!rig.root.visible&&(e.alive||rig.death>.995))continue;
    updateCreatureRig(rig,{x:e.x,z:e.z,heading:e.heading,speed:e.speed,attack:e.attack,hurt:e.hurt,alive:e.alive,time:state.time,dt});
@@ -601,19 +732,22 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   }
   const presentEnemies=new Set(state.enemies.map(e=>e.id));for(const [id,rig] of this.enemyGroups)if(!presentEnemies.has(id)){this.enemySkins.get(id)?.dispose();this.enemySkins.delete(id);this.removeTransientGroup(rig.root);this.enemyGroups.delete(id)}
   const presentPickups=new Set(state.pickups.map(item=>item.id));for(const [id,g] of this.pickupGroups)if(!presentPickups.has(id)){this.removeTransientGroup(g);this.pickupGroups.delete(id)}
-  for(const item of state.pickups){let g=this.pickupGroups.get(item.id);if(!g){g=this.buildPickup(item);this.pickupGroups.set(item.id,g);this.scene.add(g);if(this.enhanced)this.applyMaterials(g,true)}g.visible=!item.collected;if(g.visible){g.position.set(item.x,.48+Math.sin(this.clock*3+item.x)*.06,item.z);g.rotation.y=this.clock*.75}}
+  for(const item of state.pickups){let g=this.pickupGroups.get(item.id);if(!g){g=this.buildPickup(item);this.pickupGroups.set(item.id,g);this.scene.add(g);if(this.enhanced)this.applyMaterials(g,true)}g.visible=!item.collected&&this.sectorVisible(item.z,state)&&this.inView(item.x,item.z,1.4);if(g.visible){const first=item.id==='revolver'&&(this.level.chapterId??0)===0;
+    g.position.set(item.x,(first?1.43:.48)+Math.sin(this.clock*3+item.x)*(first?.025:.06),item.z);
+    g.rotation.y=first?.23+Math.sin(this.clock*1.7)*.19:this.clock*.75}}
   const mount=state.mount,previous=this.lastMountPosition;
   const mountDistance=previous?Math.hypot(mount.x-previous.x,mount.z-previous.z):0;
   if(mountDistance>.002&&mountDistance<2)this.mountHeading=Math.atan2(-(mount.x-previous!.x),-(mount.z-previous!.z));
   updateCreatureRig(this.mountRig,{x:mount.x,z:mount.z,heading:this.mountHeading,speed:dt>0&&mountDistance<2?mountDistance/dt:0,attack:p.mounted?p.recoil:0,hurt:0,alive:true,time:state.time,dt});
-  this.mountRig.root.visible=!p.mounted&&!this.level.safe&&mount.x>=this.level.bounds.minX&&mount.x<=this.level.bounds.maxX&&mount.z>=this.level.bounds.minZ&&mount.z<=this.level.bounds.maxZ;
+  this.mountRig.root.visible=!p.mounted&&this.sectorVisible(mount.z,state)&&this.inView(mount.x,mount.z,4)&&!this.level.safe&&mount.x>=this.level.bounds.minX&&mount.x<=this.level.bounds.maxX&&mount.z>=this.level.bounds.minZ&&mount.z<=this.level.bounds.maxZ;
   this.mountRig.root.position.y=this.curbstep(mount.x,mount.z);
-  this.mountSkin.update();
+  if(this.mountRig.root.visible)this.mountSkin.update();
   this.lastMountPosition={x:mount.x,z:mount.z};
   if(this.powerLamp)(this.powerLamp.material as THREE.MeshBasicMaterial).color.setHex(state.powered?0x73ff99:0xff6633);
   for(const prop of state.destructibles){
    const group=this.propGroups.get(prop.id),ruin=this.propRuins.get(prop.id);
-   if(group)group.visible=!prop.destroyed;if(ruin)ruin.visible=prop.destroyed;
+   const visible=this.sectorVisible(prop.z,state);
+   if(group)group.visible=visible&&!prop.destroyed;if(ruin)ruin.visible=visible&&prop.destroyed;
   }
   for(let i=0;i<this.lamps.length;i++)this.lamps[i].visible=Math.sin(this.clock*3+i*1.73)>.0||i%4!==1||Math.sin(this.clock*31+i)>-.7;
   for(let i=0;i<this.hazmat.length;i++){const m=this.hazmat[i].material as THREE.MeshBasicMaterial;m.color.setRGB(.22+.04*Math.sin(this.clock*3),.48+.07*Math.sin(this.clock*2+i),.19)}
@@ -637,8 +771,15 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   }
   this.effectMesh.count=count;this.effectMesh.instanceMatrix.needsUpdate=true;this.effectTiles.needsUpdate=this.effectAlpha.needsUpdate=true;if(this.effectMesh.instanceColor)this.effectMesh.instanceColor.needsUpdate=true;
   this.atmosphere.update(state,this.camera,this.clock,settings);this.campaignDressing?.update?.(dt,state);
-  if(this.enhanced){this.enhancedDressing?.update(state,this.camera,dt);this.frameState=state;this.frameDt=dt;this.post!.render(dt);}
+  if(this.enhanced){this.enhancedDressing?.update(state,this.camera,dt);if(this.mobile){
+    this.renderer.render(this.scene,this.camera);
+    this.weaponModels!.render(this.renderer,state,dt,this.camera.aspect,this.zoom);
+   }else{this.frameState=state;this.frameDt=dt;this.post!.render(dt);}}
   else this.renderer.render(this.scene,this.camera);
+ }
+ private inView(x:number,z:number,radius:number){
+  this.bounds.center.set(x,1,z);this.bounds.radius=radius;
+  return this.frustum.intersectsSphere(this.bounds);
  }
  private curbstep(x:number,z:number){if((this.level.chapterId??0)!==0)return 0;return z>-20&&z<4&&Math.abs(x)>10.5&&Math.abs(x)<13.1?.12:0;}
  private sectorVisible(z:number,state:GameState){

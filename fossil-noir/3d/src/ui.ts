@@ -20,7 +20,7 @@ type Callbacks = {
 };
 
 const SETTINGS_KEY = 'fossil-noir-3d-settings';
-export const DEFAULT_SETTINGS: Settings = { sensitivity: 1, rendering: 'enhanced', resolution: 'auto', quality: 'high', volume: 0.7, musicVolume: 0.75, effectsVolume: 0.95, difficulty: 'normal', controls: 'auto' };
+export const DEFAULT_SETTINGS: Settings = { aimAssist: true, sensitivity: 1, rendering: 'enhanced', resolution: 'auto', quality: 'high', volume: 0.7, musicVolume: 0.75, effectsVolume: 0.95, difficulty: 'normal', controls: 'auto' };
 const DIFFICULTY_LABELS: Record<Difficulty, {name: string; description: string}> = {
   easy: { name: 'ROOKIE', description: 'Less enemy health and damage. Slower attacks. Generous ammunition.' },
   normal: { name: 'DETECTIVE', description: 'Balanced enemies, combat speed and ammunition. The intended first run.' },
@@ -35,6 +35,8 @@ export class UI {
   private panel: 'main' | 'controls' | 'settings' | 'chapters' | 'files' | 'map' | 'replace' = 'main';
   private pendingChapter: number | null = null;
   private impactTime = 0;
+  private useButton?: HTMLElement | null;
+  private focusButton?: HTMLElement | null;
   private crosshair = document.querySelector<HTMLElement>('#crosshair')!;
   private state?: GameState;
   private level: LevelData = CAMPAIGN[0];
@@ -187,7 +189,7 @@ export class UI {
     if (screen !== 'playing') this.render();
   }
 
-  update(state: GameState): void {
+  update(state: GameState, assisted = false): void {
     this.state = state;
     const player = state.player;
     this.write('hud-health', String(Math.max(0, Math.ceil(player.health))).padStart(3, '0'));
@@ -223,7 +225,22 @@ export class UI {
     let hint = '';
     const use = this.controls.mode === 'touch' ? 'TAP USE' : 'E';
     const action = interactionAt(this.level, state);
-    const nearPickup = state.pickups.filter((item) => !item.collected && Math.hypot(item.x - player.x, item.z - player.z) < 2.6).sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))[0];
+    let nearPickup, nearest = 2.6 ** 2;
+    for (const item of state.pickups) {
+      if (item.collected) continue;
+      const d = (item.x - player.x) ** 2 + (item.z - player.z) ** 2;
+      if (d < nearest) { nearest = d; nearPickup = item; }
+    }
+    if (this.controls.mode === 'touch') {
+      this.useButton ??= document.querySelector('.touch-actions [data-action=interact]');
+      this.useButton?.classList.toggle('ready', Boolean(action));
+      this.focusButton ??= document.querySelector('.touch-actions [data-action=slow]');
+      const charge = Math.floor(state.slow * 100);
+      if (this.focusButton && this.focusButton.dataset.charge !== String(charge)) {
+        this.focusButton.dataset.charge = String(charge);
+        this.focusButton.style.setProperty('--charge', charge + '%');
+      }
+    }
     if (action?.kind === 'dismount') hint = `${use} · DISMOUNT STRIDER`;
     else if (action?.kind === 'ride') hint = `${use} · RIDE STRIDER`;
     else if (action?.kind === 'power' && !state.powered) hint = `${use} · ACTIVATE POWER / TRANSMITTER`;
@@ -242,8 +259,13 @@ export class UI {
       else if (nearPickup.kind === 'ammo' && (nearPickup.ammoFor ? [nearPickup.ammoFor] : WEAPON_IDS).every(id => player.reserve[id] >= WEAPONS[id].reserveCap)) hint = 'RESERVE FULL';
       else hint = `MOVE OVER · ${name.toUpperCase()}`;
     }
+    if (this.controls.mode === 'touch' && state.time < 8 && !state.kills && player.owned.length && !hint) {
+      hint = 'SWIPE RIGHT SIDE TO AIM · HOLD & DRAG FIRE';
+    }
     this.write('interaction', hint);
     this.crosshair.classList.toggle('firing', player.recoil > 0.1);
+    this.crosshair.classList.toggle('assisted', assisted);
+    if (this.controls.mode === 'touch') return;
     const arsenal = WEAPON_IDS.map((id, index) => {
       const owned = player.owned.includes(id);
       const short = id === 'machinegun' ? 'HMG' : id === 'revolver' ? 'REV' : id === 'shotgun' ? 'SHOT' : id === 'plasma' ? 'PLAS' : id === 'railgun' ? 'RAIL' : 'ARC';
@@ -288,8 +310,8 @@ export class UI {
 
   private controlManual(): string {
     const rows = this.controls.mode === 'touch' ? [
-      ['MOVE', 'LEFT JOYSTICK'], ['RUN', 'FULL STICK / HOLD RUN'], ['AIM', 'DRAG THE RIGHT SIDE'], ['FIRE + AIM', 'HOLD & DRAG FIRE'],
-      ['JUMP / CROUCH', 'JUMP / HOLD CROUCH'], ['INTERACT / RIDE', 'TAP USE'], ['RELOAD', 'TAP RELOAD'], ['CHANGE WEAPON', 'TAP GUN'], ['BULLET TIME', 'HOLD FOCUS'], ['PAUSE', 'TAP Ⅱ'], ['FIELD MAP', 'PAUSE → FIELD MAP'],
+      ['MOVE', 'LEFT STICK OR DRAG'], ['RUN', 'FULL STICK'], ['AIM', 'DRAG THE RIGHT SIDE'], ['FIRE + AIM', 'HOLD & DRAG FIRE'],
+      ['JUMP / CROUCH', 'JUMP / HOLD CROUCH'], ['INTERACT / RIDE', 'TAP USE'], ['RELOAD', 'TAP RELOAD'], ['CHANGE WEAPON', 'TAP GUN'], ['ZOOM + BULLET TIME', 'TAP FOCUS TO TOGGLE'], ['PAUSE', 'TAP Ⅱ'], ['FIELD MAP', 'PAUSE → FIELD MAP'],
     ] : [
       ['MOVE', 'W A S D'], ['RUN', 'HOLD SHIFT'], ['AIM / FIRE', 'MOUSE / LEFT CLICK'], ['JUMP', 'SPACE'], ['CROUCH', 'CTRL / C'],
       ['INTERACT / RIDE', 'E'], ['RELOAD', 'R'], ['CHANGE WEAPON', '1–6 / MOUSE WHEEL'], ['BULLET TIME', 'HOLD Q'], ['PAUSE', 'ESC / P'], ['FIELD MAP', 'M'],
@@ -298,7 +320,7 @@ export class UI {
   }
 
   private controlTip(): string {
-    return this.controls.mode === 'touch' ? 'Two thumbs: move with the left joystick; push it fully to run. Hold and drag FIRE with the right thumb to shoot and aim together. Drag elsewhere on the right to look without shooting. Landscape is recommended.' : 'Click the game to capture the mouse. Esc releases it. Hold Shift to run; left click fires. Touch controls stay hidden. On a hybrid device, Auto follows your active input; you can choose a fixed mode above.';
+    return this.controls.mode === 'touch' ? 'Use the stick or drag on the lower left. Push fully to run. Swipe on the right to turn. Hold and drag FIRE for finer aim while shooting. The amber ring signals aim assist. Tap FOCUS to zoom and slow enemies. Tap again to exit. Landscape is recommended.' : 'Click the game to capture the mouse. Esc releases it. Hold Shift to run; left click fires. Touch controls stay hidden. On a hybrid device, Auto follows your active input; you can choose a fixed mode above.';
   }
 
   private refreshControls(): void {
@@ -353,7 +375,7 @@ export class UI {
       content = `${this.controlChoice()}<div id="control-manual" class="controls-grid">${this.controlManual()}</div><p id="control-tip" class="field-note">${this.controlTip()}</p><p class="field-note">Walk over supplies to collect them. Each weapon has its own ammunition. The recovery card shows the ammo type, compatible weapon and the exact reserve added. Supplies can be stored before finding their weapon; reload from its reserve.</p><p class="field-note">Shoot fuel canisters for explosions; glass shatters. The Rail Rifle delivers precise heavy hits; the Arc Disruptor chains energy between nearby enemies. Explore secret doors for rare weapons. Pause to read recovered case files.</p><button data-action="back" class="menu-button">← BACK</button>`;
     } else if (this.panel === 'settings') {
       title = 'SYSTEM SETUP';
-      content = `<div class="settings-grid"><label for="sensitivity">LOOK SENSITIVITY <output id="sensitivity-value">${this.settings.sensitivity.toFixed(1)}×</output></label><input id="sensitivity" data-setting="sensitivity" type="range" min="0.3" max="2.5" step="0.1" value="${this.settings.sensitivity}"><label for="rendering">VISUAL STYLE</label><select id="rendering" data-setting="rendering"><option value="enhanced" ${this.settings.rendering === 'enhanced' ? 'selected' : ''}>ENHANCED — SMOOTH &amp; DETAILED</option><option value="retro" ${this.settings.rendering === 'retro' ? 'selected' : ''}>CLASSIC RETRO — PIXELATED</option></select><label for="resolution">DISPLAY RESOLUTION</label><select id="resolution" data-setting="resolution"><option value="auto" ${this.settings.resolution === 'auto' ? 'selected' : ''}>ADAPTIVE — RECOMMENDED</option><option value="720" ${this.settings.resolution === '720' ? 'selected' : ''}>720p</option><option value="1080" ${this.settings.resolution === '1080' ? 'selected' : ''}>1080p</option><option value="640" ${this.settings.resolution === '640' ? 'selected' : ''}>640 × 400 — RETRO SHARP</option><option value="320" ${this.settings.resolution === '320' ? 'selected' : ''}>320 × 200 — RETRO CLASSIC</option></select><label for="quality">EFFECTS QUALITY</label><select id="quality" data-setting="quality"><option value="low" ${this.settings.quality === 'low' ? 'selected' : ''}>LOW</option><option value="high" ${this.settings.quality === 'high' ? 'selected' : ''}>HIGH</option></select><label for="volume">MASTER VOLUME <output id="volume-value">${Math.round(this.settings.volume * 100)}%</output></label><input id="volume" data-setting="volume" type="range" min="0" max="1" step="0.05" value="${this.settings.volume}"><label for="music-volume">MUSIC VOLUME <output id="music-volume-value">${Math.round(this.settings.musicVolume * 100)}%</output></label><input id="music-volume" data-setting="musicVolume" type="range" min="0" max="1" step="0.05" value="${this.settings.musicVolume}"><label for="effects-volume">EFFECTS VOLUME <output id="effects-volume-value">${Math.round(this.settings.effectsVolume * 100)}%</output></label><input id="effects-volume" data-setting="effectsVolume" type="range" min="0" max="1" step="0.05" value="${this.settings.effectsVolume}"></div>${this.controlChoice()}${this.difficultyControl()}<p class="field-note">Difficulty changes apply to a new campaign or chapter selection. The current run and its checkpoints keep their original difficulty. Enhanced brings sharper scenery and fully modeled weapons; Classic Retro keeps the pixel look. Adaptive resolution balances clarity and speed for your device. Other settings apply immediately and are saved automatically.</p><button data-action="back" class="menu-button">← BACK</button>`;
+      content = `<div class="settings-grid"><label for="sensitivity">LOOK SENSITIVITY <output id="sensitivity-value">${this.settings.sensitivity.toFixed(1)}×</output></label><input id="sensitivity" data-setting="sensitivity" type="range" min="0.3" max="2.5" step="0.1" value="${this.settings.sensitivity}"><label for="aim-assist">TOUCH AIM ASSIST</label><select id="aim-assist" data-setting="aimAssist"><option value="on" ${this.settings.aimAssist ? 'selected' : ''}>ON · NEAR THE RETICLE</option><option value="off" ${!this.settings.aimAssist ? 'selected' : ''}>OFF · MANUAL AIM</option></select><label for="rendering">VISUAL STYLE</label><select id="rendering" data-setting="rendering"><option value="enhanced" ${this.settings.rendering === 'enhanced' ? 'selected' : ''}>ENHANCED — SMOOTH &amp; DETAILED</option><option value="retro" ${this.settings.rendering === 'retro' ? 'selected' : ''}>CLASSIC RETRO — PIXELATED</option></select><label for="resolution">DISPLAY RESOLUTION</label><select id="resolution" data-setting="resolution"><option value="auto" ${this.settings.resolution === 'auto' ? 'selected' : ''}>ADAPTIVE — RECOMMENDED</option><option value="720" ${this.settings.resolution === '720' ? 'selected' : ''}>720p</option><option value="1080" ${this.settings.resolution === '1080' ? 'selected' : ''}>1080p</option><option value="640" ${this.settings.resolution === '640' ? 'selected' : ''}>640 × 400 — RETRO SHARP</option><option value="320" ${this.settings.resolution === '320' ? 'selected' : ''}>320 × 200 — RETRO CLASSIC</option></select><label for="quality">EFFECTS QUALITY</label><select id="quality" data-setting="quality"><option value="low" ${this.settings.quality === 'low' ? 'selected' : ''}>LOW</option><option value="high" ${this.settings.quality === 'high' ? 'selected' : ''}>HIGH</option></select><label for="volume">MASTER VOLUME <output id="volume-value">${Math.round(this.settings.volume * 100)}%</output></label><input id="volume" data-setting="volume" type="range" min="0" max="1" step="0.05" value="${this.settings.volume}"><label for="music-volume">MUSIC VOLUME <output id="music-volume-value">${Math.round(this.settings.musicVolume * 100)}%</output></label><input id="music-volume" data-setting="musicVolume" type="range" min="0" max="1" step="0.05" value="${this.settings.musicVolume}"><label for="effects-volume">EFFECTS VOLUME <output id="effects-volume-value">${Math.round(this.settings.effectsVolume * 100)}%</output></label><input id="effects-volume" data-setting="effectsVolume" type="range" min="0" max="1" step="0.05" value="${this.settings.effectsVolume}"></div>${this.controlChoice()}${this.difficultyControl()}<p class="field-note">Difficulty changes apply to a new campaign or chapter selection. The current run and its checkpoints keep their original difficulty. Enhanced brings sharper scenery and fully modeled weapons; Classic Retro keeps the pixel look. Adaptive resolution balances clarity and speed for your device. Other settings apply immediately and are saved automatically.</p><button data-action="back" class="menu-button">← BACK</button>`;
     } else if (this.panel === 'chapters') {
       title = 'SELECT A CHAPTER';
       content = `<div class="chapter-grid">${CAMPAIGN.map((level, index) => `<button data-action="select-chapter" data-chapter="${index}" class="chapter-card ${index === this.selectedChapter ? 'selected' : ''}" aria-pressed="${index === this.selectedChapter}"><b>${String(index + 1).padStart(2, '0')}</b><span>${escapeHtml(level.title ?? '')}<small>${escapeHtml(level.subtitle ?? '')}</small></span></button>`).join('')}</div><div class="chapter-briefing"><p>${escapeHtml(CAMPAIGN[this.selectedChapter].intro ?? '')}</p><small>${escapeHtml(CAMPAIGN[this.selectedChapter].objective ?? '')}</small></div>${this.difficultyControl()}<button data-action="launch-chapter" class="menu-button primary">▶ START CHAPTER ${String(this.selectedChapter + 1).padStart(2, '0')}</button><p class="field-note">Chapter selection gives a suitable starting arsenal. Playing the campaign carries your collected weapons and ammunition forward.</p><button data-action="back" class="menu-button">← BACK</button>`;
@@ -398,6 +420,7 @@ export function validateSettings(saved: unknown): Settings {
     const hasVisualPreference = data.rendering === 'enhanced' || data.rendering === 'retro';
     const finite = (value: unknown, min: number, max: number, fallback: number) => typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
     return {
+      aimAssist: data.aimAssist !== false && data.aimAssist !== 'off',
       sensitivity: finite(data.sensitivity, 0.3, 2.5, DEFAULT_SETTINGS.sensitivity),
       rendering: data.rendering === 'retro' ? 'retro' : 'enhanced',
       resolution: hasVisualPreference && (data.resolution === '320' || data.resolution === '640' || data.resolution === '720' || data.resolution === '1080' || data.resolution === 'auto') ? data.resolution : DEFAULT_SETTINGS.resolution,

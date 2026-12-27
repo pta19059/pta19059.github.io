@@ -253,9 +253,10 @@ function applySettings(settings: Settings) {
   else if (renderer && screen !== 'menu') viewmodel ??= new Viewmodel(weaponCanvas);
   if (controls.preference !== settings.controls) controls.setPreference(settings.controls);
   input.sensitivity = settings.sensitivity;
+  input.aimAssist = settings.aimAssist !== false;
   audio.setVolume(settings.volume); audio.setMusicVolume(settings.musicVolume); audio.setEffectsVolume(settings.effectsVolume);
   if (renderer && screen !== 'menu') {
-    renderer.resize(settings);
+    // render() compares graphics settings before allocating new buffers.
     scheduleFrame();
   }
 }
@@ -274,17 +275,21 @@ function scheduleFrame() {
 function frame(now: number) {
   framePending = false;
   if (!renderer || screen === 'menu' || loading) return;
-  const dt = Math.min(Math.max((now - previous) / 1000, 0), 0.05);
+  const dt = Math.min(Math.max((now - previous) / 1000, 0), 0.1);
   previous = now;
   if (!failed) {
     try {
       if (running) {
-        simulation.update(dt, input.read(dt));
+        // Do not lose half the walking speed on slow frames or repeat a tap
+        // across physics steps. read() consumes deltas and edges once.
+        const steps = Math.max(1, Math.ceil(dt * 30));
+        for (let i = 0; i < steps; i++) simulation.update(dt / steps, input.read(dt / steps));
+        if (input.focusing && simulation.state.slow <= .025) input.setFocus(false);
         const checkpoint = simulation.state.events.some((event) => event.type === 'checkpoint');
         if (checkpoint) { collectEvidence(); saveBoundary(chapter, simulation.state); }
         ui.handleEvents(simulation.state.events, simulation.state); ui.tick(dt);
         audio.handle(simulation.state.events); simulation.state.events.length = 0; audio.tick(simulation.state, dt);
-        ui.update(simulation.state);
+        ui.update(simulation.state, simulation.assistActive);
         if (simulation.state.status === 'dead') changeScreen('dead');
         if (simulation.state.status === 'complete') {
           collectEvidence();
@@ -294,6 +299,7 @@ function frame(now: number) {
           changeScreen('complete');
         }
       }
+      renderer.focusing = input.focusing;
       renderer.render(simulation.state, running ? dt : 0, ui.settings);
       if (ui.settings.rendering === 'retro') viewmodel?.render(simulation.state, running ? dt : 0);
     } catch (error) {

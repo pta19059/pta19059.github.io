@@ -29,11 +29,11 @@ export interface Enemy extends EnemyDef {
 export interface Door extends DoorDef {open:number;target:number}
 export interface Pickup extends PickupDef {collected:boolean}
 export interface Effect extends Vec2 {y:number;kind:'blood'|'spark'|'plasma'|'smoke'|'muzzle'|'explosion'|'shard'|'arc'|'rail';life:number;maxLife:number;dx?:number;dz?:number}
-export interface InputFrame {forward:number;strafe:number;lookX:number;lookY:number;fire:boolean;sprint:boolean;crouch:boolean;jump:boolean;interact:boolean;reload:boolean;weaponDelta:number;weaponSlot:number;slow:boolean}
+export interface InputFrame {assist?:boolean;touch?:boolean;forward:number;strafe:number;lookX:number;lookY:number;fire:boolean;sprint:boolean;crouch:boolean;jump:boolean;interact:boolean;reload:boolean;weaponDelta:number;weaponSlot:number;slow:boolean}
 export interface PickupReceipt {pickupId:string;kind:'weapon'|'ammo'|'cache';weapon?:WeaponId;loaded?:number;ammunition:{weapon:WeaponId;added:number}[]}
 export type GameEvent = {type:'shot'|'hit'|'reload'|'hurt'|'pickup'|'door'|'enemy'|'kill'|'mount'|'complete'|'checkpoint'|'message'|'explosion'|'shatter';message?:string;weapon?:WeaponId;pickup?:PickupReceipt};
 export interface GameState {player:Player;enemies:Enemy[];doors:Door[];pickups:Pickup[];destructibles:Destructible[];effects:Effect[];status:'playing'|'dead'|'complete';kills:number;time:number;message:string;messageTime:number;powered:boolean;checkpoint:boolean;secrets:number;discoveredSecrets:string[];slow:number;events:GameEvent[];mount:Vec2;difficulty:Difficulty;triggeredWaves:string[];chapterId?:number}
 export type RenderingMode = 'enhanced' | 'retro';
 export type RenderResolution = 'auto' | '720' | '1080' | '640' | '320';
-export interface Settings {sensitivity:number;rendering:RenderingMode;resolution:RenderResolution;quality:'low'|'high';volume:number;musicVolume:number;effectsVolume:number;difficulty:Difficulty;controls:'auto'|'desktop'|'touch'}
+export interface Settings {aimAssist?:boolean;sensitivity:number;rendering:RenderingMode;resolution:RenderResolution;quality:'low'|'high';volume:number;musicVolume:number;effectsVolume:number;difficulty:Difficulty;controls:'auto'|'desktop'|'touch'}
 export const EMPTY_INPUT:InputFrame={forward:0,strafe:0,lookX:0,lookY:0,fire:false,sprint:false,crouch:false,jump:false,interact:false,reload:false,weaponDelta:0,weaponSlot:0,slow:false};

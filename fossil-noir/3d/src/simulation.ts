@@ -124,7 +124,9 @@ export class Simulation {
     const s=this.state,p=s.player;
     if(s.status!=='playing')return;
     s.time+=dt;s.messageTime=Math.max(0,s.messageTime-dt);
-    p.yaw+=input.lookX;p.pitch=clamp(p.pitch+input.lookY,-1.22,1.22);
+    p.yaw+=input.lookX;
+    const limit=input.touch?1.02:1.22;
+    p.pitch=clamp(p.pitch+input.lookY,-limit,limit);
     p.cooldown=Math.max(0,p.cooldown-dt);p.recoil=Math.max(0,p.recoil-dt*4.6);p.hurt=Math.max(0,p.hurt-dt*2);
     this.emptyClick=Math.max(0,this.emptyClick-dt);
     if(p.reload>0){
@@ -141,7 +143,9 @@ export class Simulation {
     this.movePlayer(dt,input);
     this.collectPickups();
     this.triggerWaves();
-    if(input.fire)this.fire();
+    const aim=input.assist?this.touchTarget():null;
+    this.assistActive=aim!==null;
+    if(input.fire)this.fire(aim);
     const slow=input.slow&&s.slow>.015;
     s.slow=clamp(s.slow+(slow?-.17:.085)*dt,0,1);
     this.updateEnemies(dt*(slow?.32:1),dt);
@@ -189,7 +193,10 @@ export class Simulation {
     if(input.crouch&&!p.mounted)p.crouching=true;
     else if(p.crouching){p.crouching=false;if(!this.canOccupy(p.x,p.z))p.crouching=true;}
     const forward=clamp(input.forward,-1,1),strafe=clamp(input.strafe,-1,1),n=Math.max(1,Math.hypot(forward,strafe));
-    const speed=p.mounted?8.0:p.crouching?2.3:input.sprint?6.4:4.4;
+    // Ease into a run at the outer edge without a step in velocity.
+    const tilt=Math.min(1,Math.hypot(forward,strafe));
+    const onFoot=input.touch?4.4+2*clamp((tilt-.76)/.24,0,1):input.sprint?6.4:4.4;
+    const speed=p.mounted?8.0:p.crouching?2.3:onFoot;
     const dx=(-Math.sin(p.yaw)*forward+Math.cos(p.yaw)*strafe)*speed*dt/n;
     const dz=(-Math.cos(p.yaw)*forward-Math.sin(p.yaw)*strafe)*speed*dt/n;
     if(p.mounted&&!this.insideMountBounds(p.x+dx,p.z+dz))this.message('Riding limit reached. Dismount to proceed.',2);
@@ -238,7 +245,50 @@ export class Simulation {
     this.reloading=id;p.reload=w.reload;this.state.events.push({type:'reload',weapon:id});
   }
 
-  fire():void {
+  assistActive=false;
+
+  /** Narrow shot correction. Never move the camera, select through cover,
+   * steal a direct shot at a prop, or change weapon damage and spread. */
+  private touchTarget():{yaw:number;pitch:number}|null {
+    const s=this.state,p=s.player;
+    if(p.mounted||!p.owned.includes(p.weapon))return null;
+    const eye=this.eyeHeight(),fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw);
+    const cp=Math.cos(p.pitch),sp=Math.sin(p.pitch);
+    const range=Math.min(32,WEAPONS[p.weapon].range);
+    let best=Infinity,targetDistance=range;
+    let target:{yaw:number;pitch:number}|null=null;
+    for(const enemy of s.enemies){
+      if(!enemy.alive)continue;
+      const x=enemy.x-p.x,z=enemy.z-p.z,forward=fx*x+fz*z;
+      if(forward<=0||forward>range)continue;
+      const lateral=Math.abs(x*fz-z*fx);
+      if(lateral>forward*.16+1.5)continue;
+      const stat=STATS[enemy.kind],scale=enemy.boss?1.15:1;
+      const r=stat.radius*scale,h=stat.height*scale;
+      const d=Math.hypot(x,z),y=clamp(eye+Math.tan(p.pitch)*d,h*.32,h*.79);
+      const vertical=Math.atan2(y-eye,d),delta=Math.abs(vertical-p.pitch);
+      // About 6° of leeway outside a silhouette, tapering at range.
+      const offset=Math.max(0,lateral-r*.8)/forward;
+      if(offset>.12||delta>.17+Math.min(.24,.38/d))continue;
+      const direct=this.rayEnemy(enemy,p.x,eye,p.z,fx*cp,sp,fz*cp,r,h);
+      const score=direct!==null?direct*.00001:.01+offset*offset+delta*delta*.4+d*.00005;
+      if(score>=best||d>range||!this.lineClear(p.x,eye,p.z,enemy.x,y,enemy.z))continue;
+      best=score;targetDistance=d;
+      // Standing eye height is exactly a raptor's upper edge. Keep a little
+      // margin for the revolver's natural spread, even on a level swipe.
+      const centreHit=direct!==null&&lateral<r*.8&&eye+sp*direct<h*.92&&eye+sp*direct>.07;
+      target=centreHit?{yaw:p.yaw,pitch:p.pitch}:{yaw:Math.atan2(-x,-z),pitch:vertical};
+    }
+    if(!target)return null;
+    for(const prop of s.destructibles){
+      if(prop.destroyed)continue;
+      const t=this.rayBox(p.x,eye,p.z,fx*cp,sp,fz*cp,prop.x-prop.w/2,prop.x+prop.w/2,prop.y,prop.y+prop.h,prop.z-prop.d/2,prop.z+prop.d/2);
+      if(t!==null&&t<targetDistance)return null;
+    }
+    return target;
+  }
+
+  fire(aim:{yaw:number;pitch:number}|null=null):void {
     const p=this.state.player;
     if(this.state.status!=='playing'||p.cooldown>0||p.reload>0)return;
     if(p.mounted){this.bite();return;}
@@ -253,7 +303,7 @@ export class Simulation {
     this.state.events.push({type:'shot',weapon:p.weapon});
     this.effect('muzzle',p.x-Math.sin(p.yaw)*.5,p.z-Math.cos(p.yaw)*.5,this.eyeHeight()-.18,.07);
     for(let pellet=0;pellet<w.pellets;pellet++){
-      const yaw=p.yaw+(this.random()-.5)*w.spread*2,pitch=p.pitch+(this.random()-.5)*w.spread*1.5;
+      const yaw=(aim?.yaw??p.yaw)+(this.random()-.5)*w.spread*2,pitch=(aim?.pitch??p.pitch)+(this.random()-.5)*w.spread*1.5;
       const dx=-Math.sin(yaw)*Math.cos(pitch),dz=-Math.cos(yaw)*Math.cos(pitch),dy=Math.sin(pitch),ey=this.eyeHeight();
       let hitDistance=this.rayWalls(p.x,ey,p.z,dx,dy,dz,w.range),hit:Enemy|null=null,propHit:Destructible|null=null;
       for(const enemy of this.state.enemies){
@@ -609,7 +659,10 @@ export class Simulation {
         continue;
       }
       const sees=this.enemySees(e);
-      if(distance<(e.boss?12:stats.range)&&sees&&e.cooldown<=0){
+      // Stop short of the near clipping plane. The original damage reach
+      // still applies when the bite lands, so backpedalling can dodge it.
+      const approach=e.kind==='raptor'?1.84:stats.range;
+      if(distance<(e.boss?12:approach)&&sees&&e.cooldown<=0){
         e.vx=0;e.vz=0;e.attack=.15;
         this.faceEnemy(e,p.x-e.x,p.z-e.z,dt);
         this.attackWindups.set(e.id,e.boss?.8:e.kind==='soldier'?.42:.32);
@@ -622,7 +675,7 @@ export class Simulation {
         if(e.kind==='soldier')this.effect('plasma',e.x,e.z,1.65,.4);
         continue;
       }
-      const stopDistance=e.kind==='soldier'?9:stats.range*.85;
+      const stopDistance=e.kind==='soldier'?9:e.kind==='raptor'?1.76:stats.range*.85;
       if(sees&&distance<=stopDistance+.025){
         e.vx=0;e.vz=0;
         this.faceEnemy(e,p.x-e.x,p.z-e.z,dt);

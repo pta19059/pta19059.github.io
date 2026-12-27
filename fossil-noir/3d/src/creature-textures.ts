@@ -7,7 +7,7 @@ export function createCreatureTexture(kind:EnemyKind,color:number):THREE.CanvasT
  const size=canvas.width,ctx=canvas.getContext('2d')!;
  // The IDs are shared with the rig and renderer's surface classifications.
  const palettes:Record<EnemyKind,Record<number,number>>={
-  raptor:{[0x60794b]:0x9c9567,[0x9baf74]:0xd7c9a4,[0x958252]:0xa99265,[0xc4ae73]:0xdfcba2},
+  raptor:{[0x60794b]:0x826145,[0x9baf74]:0x967653,[0x958252]:0x748e79,[0xc4ae73]:0xc0ad81},
   soldier:{[0xa18c70]:0xc7aa93,[0x496276]:0x8d9cab,[0x202e39]:0x3c4854,[0x80938e]:0xb9c4c5},
   mutant:{[0x86965e]:0xb7b5a0,[0x4e5d43]:0x939478,[0x788375]:0x7b8d89},
   brute:{[0x9a6f64]:0xb48e7a,[0x7b383d]:0xc2b393,[0x788375]:0x8b8176},
@@ -32,16 +32,16 @@ export function createCreatureTexture(kind:EnemyKind,color:number):THREE.CanvasT
    if(belly){
     const row=Math.floor(y/15),rowY=(y%15)/15,curve=Math.cos(u*Math.PI*8+row*.43)*.09;
     const crease=Math.exp(-Math.pow((rowY-.09-curve)*17,2));
-    value+=.025*Math.sin(rowY*Math.PI)-crease*.125;
+    value+=.054*Math.sin(rowY*Math.PI)-crease*.125;
    }else{
     // Staggered rounded scales have a narrow recessed rim and varied pigmentation.
     const row=Math.floor(y/8),sx=x+(row%2)*4,col=Math.floor(sx/8),seed=hash(col,row,379),cy=4+(seed-.5)*.6,cx=4+(hash(col,row,383)-.5)*.9;
     const dx=((sx%8)-cx)/3.65,dy=((y%8)-cy)/3.1,edge=dx*dx+dy*dy;
-    value+=(seed-.5)*.08-Math.exp(-Math.pow((edge-.92)*5,2))*.085;
-    if(edge<.8)value+=Math.max(0,-dy)*.024;
+    value+=(seed-.5)*.19-Math.exp(-Math.pow((edge-.92)*5,2))*.27;
+    if(edge<.8)value+=Math.max(0,-dy)*.145;
     const band=Math.sin(v*Math.PI*10+Math.sin(u*Math.PI*4)*1.1),dorsal=.3+.7*Math.pow(Math.abs(Math.sin(u*Math.PI*2)),3);
-    if(band>.32)value-=Math.pow((band-.32)/.68,1.3)*dorsal*.19;
-    red+=(broad-.5)*7;green+=(mottle-.5)*8;blue-=3;
+    if(band>.32)value-=Math.pow((band-.32)/.68,1.3)*dorsal*.42;
+    red+=(broad-.5)*19;green+=(mottle-.5)*17;blue-=5;
    }
   }else if(flesh){
    // Irregular subcutaneous color is continuous rather than stamped pixel patches.
