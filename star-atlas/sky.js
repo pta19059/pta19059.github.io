@@ -2,18 +2,12 @@
 (() => {
   const c = document.getElementById('sky'), ctx = c.getContext('2d')
   if (!ctx) return
-  const lights=document.getElementById('lights'), toggle=document.getElementById('motion')
+  const lights=document.getElementById('lights')
   const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)')
-  let width=0, height=0, visible=true, paused=false, effects=[]
-  try { paused=localStorage.getItem('star-atlas:sky')==='paused' } catch {}
+  let width=0, height=0, visible=true, effects=[]
   function syncMotion() {
-    if (!toggle) return
-    toggle.hidden=!effects.length
-    toggle.classList.toggle('paused',paused)
-    toggle.title=paused?'Play sky animation':'Pause sky animation'
-    toggle.setAttribute('aria-label',toggle.title)
     for (const effect of effects) {
-      if(paused || !visible || document.hidden) effect.pause()
+      if(!visible || document.hidden) effect.pause()
       else effect.play()
     }
   }
@@ -124,18 +118,13 @@
     }
     tracks.forEach(([a,b,d,y,col,dash])=>orbit(a,b,d,y,true,col,dash))
     const stars=[[-324,43,9],[-222,-74,5],[88,-88,13],[280,33,7],[-86,89,6],[193,-12,4],[-412,-42,3],[-134,-11,4],[365,-102,3],[-20,-123,3]]
-    if (lights && toggle && c.animate && !motion?.matches) illuminate(cx,cy,k,tracks,R,stars)
+    if (lights && c.animate && !motion?.matches) illuminate(cx,cy,k,tracks,R,stars)
     else for(const [x,y,r] of stars) star(x,y,r,'#daffa2')
     for(const [x,y,r] of [[-294,103,3.8],[231,-117,4],[143,62,3],[-219,26,2],[48,-32,2.6],[306,-44,2]]){
       mist(x,y,13,'#c3fc6266');ctx.fillStyle='#d5ff7f';circle(x,y,r)
     }
     syncMotion()
   }
-  toggle?.addEventListener('click',()=>{
-    paused=!paused
-    try { localStorage.setItem('star-atlas:sky',paused?'paused':'playing') } catch {}
-    syncMotion()
-  })
   motion?.addEventListener?.('change',()=>{width=0;draw()})
   document.addEventListener('visibilitychange',syncMotion)
   if('IntersectionObserver' in window) {

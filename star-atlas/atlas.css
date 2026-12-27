@@ -39,10 +39,6 @@ header{border-bottom:1px solid #ffffff20}
 .spark{background:center/100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 25'%3E%3Cpath fill='%23e4ffb9' d='M10 0Q10 12.5 20 12.5Q10 12.5 10 25Q10 12.5 0 12.5Q10 12.5 10 0Z'/%3E%3C/svg%3E");filter:drop-shadow(0 0 4px #c4ff7b) drop-shadow(0 0 10px #90ff48)}
 .satellite{inset:-2.75px auto auto -2.75px;width:5.5px;height:5.5px;border-radius:50%;background:#eeffca;box-shadow:0 0 6px 1px #bcfa5d,0 0 15px 3px #abff674d}
 .satellite:last-child{background:#d0fff9;box-shadow:0 0 6px 1px #67ebd3,0 0 15px 3px #5effc555}
-#motion{position:absolute;right:0;bottom:17px;width:34px;height:34px;justify-content:center;border-radius:50%;color:#e4e9e7;background:#0c1012bb;border:1px solid #ffffff47}
-#motion:hover,#motion:focus-visible{color:var(--green);border-color:var(--green)}
-#motion svg{width:15px;height:15px}
-#motion:not(.paused) .play,#motion.paused .pause{display:none}
 .intro{position:relative;padding-block:49px 46px}
 h1,.intro p{margin:0}
 h1{font-size:clamp(54px,5.55vw,78px);font-weight:730;letter-spacing:-.064em;line-height:1.04}
@@ -162,7 +158,6 @@ dialog p{margin:9px 0;color:var(--sub)}
   .source{border:0;padding:0;min-height:42px}.right{gap:12px;margin-left:19px}.right button{width:25px;justify-content:center}.right svg{width:20px;height:20px}#saved-count{font-size:10px;min-width:16px;padding:1px 3px}
   .intro{padding-block:32px 29px}.intro h1{font-size:clamp(37px,10.8vw,52px)}.intro p{font-size:15px;margin-top:10px;max-width:245px}
   .snapshot{font-size:11.5px;margin-top:20px;gap:11px}.date{padding-left:11px}.snapshot>span{gap:5px}.snapshot svg{width:14px;height:14px}.sky-art{mask-image:linear-gradient(to right,transparent 30%,#0002 58%,#000a 83%,black)}
-  #motion{bottom:59px}
   main{padding-top:20px}.search input{font-size:16px}.search input::placeholder{font-size:14px}.search{gap:8px;padding-inline:12px}kbd{display:none}
   .tools{gap:9px;grid-template-columns:minmax(0,1.13fr) minmax(0,1fr) auto}.picker select{padding-inline:11px 25px;font-size:13px}.picker svg:first-child{display:none}.picker svg:last-child{right:7px;width:14px}.view button{width:32px}
   #categories{margin-inline:-18px;padding:14px 18px 19px;scrollbar-width:none;scroll-padding-inline:18px}.chip{height:36px;padding:0 13px;font-size:13px}.chip span{font-size:11.5px}
