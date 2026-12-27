@@ -28,7 +28,7 @@ wall(-7,-46,4,.6,1.3,'metal',3.2);
 wall(-11.3,-49,.6,6.6,4.5,'metal');wall(-2.7,-49,.6,6.6,4.5,'metal');wall(-7,-52.3,9.2,.6,4.5,'metal');
 // Traversable cover: desks, shipping crates, wrecked car and laboratory islands.
 wall(-3.2,8,2.2,1.1,.85,'crate');wall(3.8,10,1.2,2.2,1.5,'crate');
-wall(-8,-4,2.4,1.4,1.1,'crate'); wall(-7,-10,2,3.6,1.1,'metal');
+wall(-8,-4,2.4,1.4,1.1,'crate'); walls.push({x:-7,z:-10,w:2,d:3.6,h:1.1,material:'metal',collisionOnly:true});
 wall(3.8,-13,2.4,1.6,1.7,'crate');wall(5,-14.5,1.6,1.5,1.1,'crate');
 wall(-4.7,-18,2.4,1.3,1.3,'crate');wall(4.5,-23.8,1.8,1.8,1.2,'crate');
 wall(-4.4,-26.8,2.2,1.4,1.25,'metal');wall(12,-25.9,3.3,1,1.1,'metal');
@@ -94,18 +94,16 @@ export const LEVEL:LevelData={
   {id:'glass-eden',kind:'glass',x:12.66,z:-4.5,y:1.12,w:.14,d:3.2,h:2.2,health:1},
  ],
  props:[
-  {kind:'office-sign',x:0,z:3.55,label:'VANE / PRIVATE INVESTIGATIONS'},
   {kind:'portrait',x:0,z:11.94,label:'ELIAS VANE'},
   {kind:'office-board',x:4.94,z:7.7,rotation:-Math.PI/2,label:'MARA / PROJECT LAZARUS'},
   {kind:'terminal',x:-3.1,z:8},{kind:'chair',x:-3.1,z:9.1},{kind:'lamp',x:-4.6,z:6},{kind:'bottles',x:-3.8,z:8},
   {kind:'neon',x:-12.93,z:-1.5,rotation:Math.PI/2,label:'HOTEL / NO VACANCY'},
   {kind:'neon',x:12.93,z:-7,rotation:-Math.PI/2,label:'EDEN / AFTER DARK'},
   {kind:'neon',x:-12.93,z:-7,rotation:Math.PI/2,label:'LAST CHANCE'},
-  {kind:'facility-sign',x:0,z:-19.56,label:'AXIOM / HELIX RESEARCH'},
-  {kind:'car',x:-7,z:-10,rotation:.15},
+  {kind:'car',x:-7,z:-10,rotation:.045},
   {kind:'lamp',x:10.8,z:1},{kind:'lamp',x:-10.8,z:-8},{kind:'lamp',x:10.8,z:-18},
-  {kind:'rubble',x:-11,z:-11},{kind:'rubble',x:11,z:-16},{kind:'corpse',x:3,z:-9},
-  {kind:'street-mark',x:0,z:-8},{kind:'street-mark',x:0,z:-15},{kind:'drain',x:4,z:-3},
+  {kind:'rubble',x:-11,z:-11},{kind:'rubble',x:11,z:-16},{kind:'sample-case',x:3,z:-9,rotation:-.21},
+  {kind:'drain',x:4,z:-3},
   {kind:'console',x:-4.4,z:-26.8},{kind:'sign',x:0,z:-31.81,label:'BIOHAZARD / AUTHORIZED PERSONNEL'},
   {kind:'sign',x:7,z:-25,rotation:-Math.PI/2,label:'SECURITY →'},
   {kind:'terminal',x:12,z:-25.9},{kind:'locker',x:14.8,z:-27},{kind:'locker',x:14.8,z:-28},
@@ -117,6 +115,6 @@ export const LEVEL:LevelData={
   {kind:'exit',x:-7,z:-49,label:'EXTRACTION / FREIGHT LIFT'},
   {kind:'sign',x:-7,z:-45.61,label:'FREIGHT LIFT / POWER REQUIRED'},
   {kind:'warning',x:0,z:-35.5,label:'CONTAINMENT BREACH'},
-  {kind:'skeleton',x:2,z:-42.8},{kind:'secret-table',x:-15.7,z:-7},
+  {kind:'sample-case',x:2,z:-42.8,rotation:.48},{kind:'secret-table',x:-15.7,z:-7},
  ],
 };

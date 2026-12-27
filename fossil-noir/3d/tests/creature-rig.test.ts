@@ -82,3 +82,40 @@ test('a restarted mission immediately clears the previous death and attack pose'
   assert.ok(rig.legs.every(leg=>leg.height===0),`${kind} starts with grounded feet`);
  }
 });
+
+test('a guard can turn around, stop mid-stride and re-enter view without crossing its legs',()=>{
+ const rig=creature('soldier');
+ const local=(joint:THREE.Object3D)=>rig.root.worldToLocal(joint.getWorldPosition(new THREE.Vector3()));
+ for(let tick=0;tick<150;tick++){
+  const moving=tick>=45&&tick<64;
+  updateCreatureRig(rig,frame({
+   time:tick/60+(tick>=90?1:0),heading:tick<4?0:tick<80?Math.PI:-.35,
+   z:Math.max(0,Math.min(19,tick-44))/30,x:tick>=90?1.75:0,speed:moving?2:0
+  }));
+  rig.root.updateMatrixWorld(true);
+  for(const leg of rig.legs){
+   const hip=local(leg.hip),knee=local(leg.knee),boot=local(leg.foot);
+   assert.ok(leg.side*boot.x>.10&&leg.side*knee.x>.10,'each leg stays on its own side');
+   assert.ok(Math.abs(hip.distanceTo(knee)-leg.upper)<.00001);
+   assert.ok(Math.abs(knee.distanceTo(boot)-leg.lower)<.00001);
+   if(tick>133){
+    assert.ok(Math.abs(boot.x-hip.x)<.01&&Math.abs(boot.z-hip.z)<.09);
+    assert.ok(Math.abs(boot.y-.077)<.001);
+    assert.ok(knee.z<Math.min(hip.z,boot.z),'knees face forward');
+   }
+  }
+ }
+});
+
+test('both hands stay on the guard rifle while walking, turning and firing',()=>{
+ const rig=creature('soldier'),rifle=rig.root.getObjectByName('rifle')!;
+ for(let i=0;i<36;i++){
+  updateCreatureRig(rig,frame({time:i/60,z:-i/30,heading:i/16,speed:2,attack:i>5?1:0}));
+  rig.root.updateMatrixWorld(true);
+  for(const arm of rig.arms){
+   const wrist=arm.lower.localToWorld(new THREE.Vector3(0,-.34,0));
+   const grip=rifle.localToWorld(new THREE.Vector3(0,0,arm.side===1?0:-.21));
+   assert.ok(grip.distanceTo(wrist)<.001);
+  }
+ }
+});

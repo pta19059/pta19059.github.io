@@ -4,7 +4,7 @@ export type BossKind = 'crown' | 'ironjaw' | 'guardian' | 'omega';
 export type EnemyKind = 'raptor' | 'soldier' | 'mutant' | 'brute';
 export type PickupKind = WeaponId | 'health' | 'armor' | 'ammo' | 'keycard' | 'evidence';
 export interface Vec2 {x:number;z:number}
-export interface Wall extends Vec2 {w:number;d:number;h:number;material:'brick'|'metal'|'concrete'|'glass'|'crate';y?:number}
+export interface Wall extends Vec2 {w:number;d:number;h:number;material:'brick'|'metal'|'concrete'|'glass'|'crate';y?:number;collisionOnly?:boolean}
 export interface DoorDef extends Vec2 {id:string;w:number;d:number;locked?:boolean;secret?:boolean;label:string}
 export interface EnemyDef extends Vec2 {id:string;kind:EnemyKind;boss?:BossKind;health?:number;label?:string}
 export interface PickupDef extends Vec2 {id:string;kind:PickupKind;label?:string;ammoFor?:WeaponId;amount?:number;evidenceId?:string}

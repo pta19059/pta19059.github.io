@@ -262,6 +262,100 @@ export function buildDistrict(api:SetDressingAPI):void {
   box(side*8.23,3.32,-19.437,10.89,1.28,.048,windowDark);
   for(let k=0;k<8;k++)box(side*8.23-5.46+k*1.56,3.32,-19.399,.062,1.43,.065,steel);
  }
+ // The office door slides into a real upper storey instead of extending above the roof.
+ box(0,5.51,4.03,11.96,3.54,.66,brick);
+ box(0,7.29,4.01,12.21,.19,1.04,iron);
+ box(0,7.13,3.57,12.06,.105,.23,cream);
+ box(0,3.84,3.529,5.71,1.06,.343,iron);
+ box(0,3.313,3.269,5.95,.148,.92,steel);
+ box(0,3.22,3.18,4.2,.045,.112,amber);
+ api.sign('VANE  PRIVATE INVESTIGATIONS',0,3.867,3.34,5.49,.829,Math.PI,'#f3d9a1','#212532');
+ for(const side of [-1,1]){
+  const sx=side*1.72;
+  box(sx,1.61,3.557,.427,3.225,.279,cream);
+  box(sx,1.61,3.413,.232,3.195,.044,iron);
+  box(sx,1.87,3.38,.064,2.13,.027,amber);
+  for(const x of [side*1.24,side*3.93]){
+   box(x,5.705,3.588,2.07,1.986,.17,iron);
+   box(x,5.72,3.491,1.898,1.801,.036,x>2?windowWarm:windowDark);
+   box(x,5.72,3.448,.064,1.798,.076,steel);
+   box(x,5.974,3.441,1.93,.066,.071,steel);
+   box(x,4.744,3.386,2.232,.101,.368,cream);
+  }
+  box(side*3.68,1.84,3.6,2.68,1.89,.2,iron);
+  box(side*3.68,1.84,3.48,2.47,1.711,.044,windowWarm);
+  for(let i=0;i<8;i++)box(side*3.68,2.602-i*.116,3.427,2.497,.067,.088,steel);
+  box(side*3.68,1.84,3.397,.084,1.784,.082,iron);
+  box(side*3.68,.874,3.44,2.782,.144,.293,cream);
+ }
+
+ // Helix occupies a stepped glass annex behind the service entrance. The roof and
+ // canopy start above the full door clearance. The signs face the approach.
+ box(0,6.37,-20.47,13.07,1.153,1.9,iron);
+ box(0,7.002,-20.46,13.284,.158,2.201,steel);
+ box(0,6.598,-19.488,12.963,.145,.084,black);
+ box(0,6.598,-19.43,11.846,.044,.032,mint);
+ box(0,4.58,-19.386,6.72,2.777,.43,iron);
+ box(0,4.601,-19.12,6.317,1.943,.155,black);
+ box(0,4.691,-19.002,6.121,1.486,.152,teal);
+ box(0,3.442,-18.874,6.724,.244,1.488,black);
+ box(0,3.572,-18.828,6.737,.084,1.449,steel);
+ box(0,3.406,-18.112,6.01,.056,.046,mint);
+ for(const x of [-2,-1,0,1,2])box(x,3.294,-18.81,.765,.055,.379,coolWindow);
+ // A broad illuminated fascia with a paired-strand mark and a legible single line of type.
+ const front=document.createElement('canvas');front.width=1024;front.height=256;
+ const g=front.getContext('2d')!;
+ const glass=g.createLinearGradient(0,0,0,256);
+ glass.addColorStop(0,'#1e404e');glass.addColorStop(.5,'#122c37');glass.addColorStop(1,'#0c1826');
+ g.fillStyle=glass;g.fillRect(0,0,1024,256);
+ g.fillStyle='#779f9d';g.fillRect(218,51,3,155);
+ g.shadowColor='#44d2ae';g.shadowBlur=14;g.lineWidth=12;
+ for(const side of [-1,1]){
+  g.strokeStyle=side>0?'#84dbc7':'#efeccd';g.beginPath();g.moveTo(124+side*54,42);
+  g.bezierCurveTo(124+side*54,122,124-side*54,120,124-side*54,213);g.stroke();
+ }
+ g.lineWidth=5;g.strokeStyle='#8de5cc';
+ for(const y of [63,85,167,189]){
+  const dx=Math.abs(y-126)*.73;g.beginPath();g.moveTo(124-dx,y);g.lineTo(124+dx,y);g.stroke();
+ }
+ g.fillStyle='#cffff0';g.font='900 100px sans-serif';g.fillText('HELIX',270,142,344);
+ g.font='bold 54px sans-serif';g.fillText('RESEARCH',602,142,359);
+ g.shadowBlur=0;g.fillStyle='#71b3bb';g.font='bold 31px monospace';g.fillText('A X I O M    /    V E S P E R    0 1',274,202,668);
+ const map=new THREE.CanvasTexture(front);map.colorSpace=THREE.SRGBColorSpace;
+ api.addGeometry(new THREE.PlaneGeometry(5.923,1.402),new THREE.MeshBasicMaterial({map}),0,4.691,-18.914);
+ for(const side of [-1,1]){
+  const x=side*2.381;
+  box(x,1.61,-19.429,.666,3.272,.53,steel);
+  box(x,1.608,-19.15,.496,3.221,.12,black);
+  box(x,1.577,-19.075,.238,2.844,.047,teal);
+  box(side*2.192,1.681,-19.053,.066,2.73,.059,mint);
+  for(let i=0;i<5;i++)box(x,.405+i*.128,-19.036,.327,.029,.049,steel);
+  box(x,2.398,-19.02,.302,.173,.088,iron);
+  box(x,2.397,-18.963,.202,.064,.029,amber);
+  box(side*2.832,1.57,-19.218,.401,.621,.256,black);
+  box(side*2.832,1.629,-19.061,.307,.387,.059,coolWindow);
+  for(const y of [1.617,1.686,1.742])box(side*2.833,y,-19.023,.21,.019,.017,black);
+  // A glazed upper ribbon with uneven light, mullions and recessed service vents.
+  for(let i=0;i<6;i++){
+   const x=side*(4.469+i*1.408);
+   box(x,3.366,-19.337,1.304,1.201,.049,[windowCool,windowDark,windowWarm,windowDark][(i+(side>0?1:0))%4]);
+   box(x,3.73,-19.298,1.309,.047,.046,steel);
+   box(x,3.887,-19.298,.838,.036,.027,i%3===0?warmWindow:coolWindow);
+   box(x,3.38,-19.293,.042,1.168,.064,iron);
+   box(x,4.682,-19.482,1.32,.819,.231,teal);
+  }
+  for(const y of [1.52,2.619,4.045])box(side*8.01,y,-19.288,9.221,.106,.219,steel);
+  for(const x of [side*5.504,side*9.043]){
+   box(x,2.052,-19.309,2.581,.747,.208,black);
+   for(let i=0;i<6;i++)box(x,1.782+i*.104,-19.195,2.447,.05,.058,steel);
+  }
+  box(side*4.207,5.992,-19.4,1.043,1.386,.402,steel);
+  box(side*4.207,5.985,-19.166,.829,1.079,.121,iron);
+  for(let i=0;i<7;i++)box(side*4.207,5.568+.14*i,-19.081,.706,.054,.088,teal);
+  box(side*5.854,7.596,-20.125,.081,1.11,.087,steel);
+  box(side*5.854,8.176,-20.125,.132,.107,.132,pink);
+ }
+
  // Extra pavement joins reinforce perspective and acknowledge the sidewalk.
  for(const side of [-1,1]){
   box(side*12.06,.147,-8,1.44,.014,23.7,paving);

@@ -5,7 +5,8 @@ import type {EnemyKind} from './types';
 type Point=[number,number,number];
 type Surface=(color:number,emissive?:number)=>THREE.Material;
 type Leg={hip:THREE.Group;knee:THREE.Group;hock:THREE.Group;foot:THREE.Group;side:number;upper:number;lower:number;metatarsal:number;anchor:THREE.Vector2;swingStart:THREE.Vector2;worldFoot:THREE.Vector2;height:number;previous:number;initialized:boolean};
-type Arm={upper:THREE.Group;lower:THREE.Group;side:number};
+type Hold={shoulder:THREE.Quaternion;elbow:THREE.Quaternion;rest:THREE.Quaternion;rifle?:THREE.Group;aim?:THREE.Quaternion};
+type Arm={upper:THREE.Group;lower:THREE.Group;side:number;hold?:Hold};
 export type CreatureFrame={x:number;z:number;heading:number;speed:number;attack:number;hurt:number;alive:boolean;time:number;dt:number};
 export interface CreatureRig {
  root:THREE.Group;kind:EnemyKind;mount:boolean;
@@ -17,6 +18,8 @@ const TAU=Math.PI*2;
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 const damp=(a:number,b:number,rate:number,dt:number)=>a+(b-a)*(1-Math.exp(-rate*dt));
 const angleDelta=(a:number,b:number)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+const ikGround=new THREE.Vector2(),relaxed=new THREE.Quaternion();
+const downRifle=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-Math.PI/2);
 const ikDown=new THREE.Vector3(0,-1,0),ikForward=new THREE.Vector3(0,0,-1),ikPitchAxis=new THREE.Vector3(1,0,0);
 const ikTarget=new THREE.Vector3(),ikDirection=new THREE.Vector3(),ikPole=new THREE.Vector3(),ikKnee=new THREE.Vector3(),ikLower=new THREE.Vector3(),ikMeta=new THREE.Vector3();
 const ikPelvisInverse=new THREE.Quaternion(),ikUpperRotation=new THREE.Quaternion(),ikLowerRotation=new THREE.Quaternion(),ikMetaRotation=new THREE.Quaternion(),ikFootRotation=new THREE.Quaternion(),ikTempRotation=new THREE.Quaternion();
@@ -197,7 +200,7 @@ export function buildCreatureRig(kind:EnemyKind,mount:boolean,material:Surface,c
   const width=brute?.46:.31,shoulder=brute?.51:.345;
   // Pelvis, abdominal cylinder and ribcage form separate masses, rather than a single inflated capsule.
   oval(pelvis,[0,.025,.04],[width*.88,.19,.225],soldier?dark:skin);
-  torso(chest,width,skin);
+  torso(chest,width,soldier?dark:skin);
   segment(chest,[0,.58,0],[0,brute?.66:soldier?.68:.75,-.015],.12,.102,skin);neck.position.set(0,brute?.64:soldier?.65:.73,-.018);head.position.set(0,brute||soldier?.1:.14,0);
   oval(head,[0,.025,0],[.145,.19,.159],skin);oval(head,[0,-.092,-.025],[.123,.1,.13],skin);
   jaw.position.set(0,-.062,-.012);
@@ -209,6 +212,10 @@ export function buildCreatureRig(kind:EnemyKind,mount:boolean,material:Surface,c
    }
    for(let i=0;i<3;i++)box(chest,[0,.28-i*.065,-.206],[.32,.045,.065],armor);
    box(chest,[0,.44,-.266],[.065,.22,.046],bone);box(pelvis,[0,.015,-.03],[.59,.07,.39],dark);box(pelvis,[0,.025,-.23],[.082,.06,.024],bone);
+   for(const side of [-1,1]){
+    box(chest,[side*.255,.337,.012],[.074,.211,.356],dark);
+    box(chest,[side*.267,.339,.02],[.077,.072,.317],armor);
+   }
    box(chest,[0,.38,.258],[.31,.43,.17],dark);box(chest,[0,.48,.356],[.2,.24,.042],armor);
    oval(head,[0,.083,.026],[.18,.174,.187],armor);box(head,[0,.014,-.16],[.255,.065,.026],dark);
    box(head,[0,.054,-.171],[.257,.016,.025],bone);
@@ -260,12 +267,25 @@ export function buildCreatureRig(kind:EnemyKind,mount:boolean,material:Surface,c
    curved(head,[[.145,.071,.014],[.157,-.01,.025],[.138,-.105,.004]],.013,0x788375,false,6);
   }
   for(const side of [-1,1]){
-   const hip=joint(pelvis,[side*(brute?.23:.176),-.025,.018]),knee=joint(hip,[0,-.52,0]),hock=joint(knee,[0,-.54,0]),foot=joint(hock,[0,0,0]);
-   oval(hip,[0,-.2,.01],[brute?.158:.119,.253,.13],soldier?dark:skin);segment(hip,[0,-.05,0],[0,-.52,0],brute?.142:.105,.071,soldier?dark:skin);
-   oval(knee,[0,-.008,-.032],[.085,.085,.095],armor);segment(knee,[0,-.03,0],[0,-.54,0],.08,.052,soldier?dark:skin);
+   // The boot soles and hip height set the standing reach. A long shin here
+   // forced the guard into a deep, permanent squat even when standing still.
+   const thigh=soldier?.485:.52,shin=soldier?.5:.54;
+   const hip=joint(pelvis,[side*(brute?.23:.176),-.025,.018]),knee=joint(hip,[0,-thigh,0]),hock=joint(knee,[0,-shin,0]),foot=joint(hock,[0,0,0]);
+   oval(hip,[0,-.2,.01],[brute?.158:.119,.253,.13],soldier?dark:skin);segment(hip,[0,-.05,0],[0,-thigh,0],brute?.142:soldier?.12:.105,soldier?.09:.071,soldier?dark:skin);
+   oval(knee,[0,-.008,-.032],soldier?[.113,.113,.113]:[.085,.085,.095],armor);
+   segment(knee,[0,-.014,0],[0,-shin,0],soldier?.096:.08,soldier?.072:.052,soldier?dark:skin);
    if(soldier){
-    box(hip,[0,-.185,-.09],[.17,.28,.06],armor);box(knee,[0,-.21,-.066],[.12,.24,.055],armor);
-    box(foot,[0,.027,-.092],[.16,.14,.31],dark);box(foot,[0,-.035,-.085],[.165,.038,.33],dark);
+    // Overlapping kneecap, calf and boot cuff keep the silhouette connected at full flexion.
+    box(hip,[0,-.205,-.105],[.173,.26,.061],armor);
+    segment(hip,[0,-.282,0],[0,-.329,0],.123,.116,dark,8);
+    oval(knee,[0,-.173,.022],[.104,.181,.107],dark);
+    box(knee,[0,-.016,-.126],[.142,.129,.047],armor);
+    box(knee,[0,-.202,-.081],[.13,.205,.048],armor);
+    segment(knee,[0,-.325,0],[0,-shin,0],.098,.088,dark,8);
+    segment(knee,[0,-.329,0],[0,-.357,0],.106,.102,armor,8);
+    box(foot,[0,.027,-.081],[.184,.149,.335],dark);
+    box(foot,[0,-.054,-.082],[.192,.046,.346],dark);
+    box(foot,[0,.011,-.2],[.181,.097,.106],armor);
    }else{
     oval(knee,[0,-.15,.017],[brute?.082:.066,.155,.085],skin);
     profile(foot,[{z:.041,y:.029,x:brute?.082:.068,h:.071},{z:-.05,y:.03,x:brute?.103:.082,h:.07},{z:-.145,y:.017,x:brute?.114:.09,h:.052},{z:-.22,y:.009,x:brute?.088:.07,h:.038}],skin);
@@ -274,7 +294,7 @@ export function buildCreatureRig(kind:EnemyKind,mount:boolean,material:Surface,c
      curved(foot,[[toe*.053,.012,-.216],[toe*.059,.024,-.258],[toe*.062,-.01,-.286]],.023,bone,true,5);
     }
    }
-   rig.legs.push({hip,knee,hock,foot,side,upper:.52,lower:.54,metatarsal:0,anchor:new THREE.Vector2(),swingStart:new THREE.Vector2(),worldFoot:new THREE.Vector2(),height:0,previous:0,initialized:false});
+   rig.legs.push({hip,knee,hock,foot,side,upper:thigh,lower:shin,metatarsal:0,anchor:new THREE.Vector2(),swingStart:new THREE.Vector2(),worldFoot:new THREE.Vector2(),height:0,previous:0,initialized:false});
    const upper=joint(chest,[side*shoulder,.56,.015]),lower=joint(upper,[0,-.34,0]);
    const bulky=!soldier&&side<0;
    oval(upper,[0,-.075,0],[bulky?.17:.12,.16,.14],soldier?(side<0?0x8b555b:armor):skin);segment(upper,[0,-.06,0],[0,-.34,0],bulky?.137:.105,.073,soldier?dark:skin);
@@ -287,12 +307,34 @@ export function buildCreatureRig(kind:EnemyKind,mount:boolean,material:Surface,c
     curved(lower,[[side*.034,-.318,.004],[side*.063,-.351,-.015],[side*.071,-.388,-.045]],.022,skin,true,5);
    }
    else box(lower,[0,-.16,-.05],[.11,.18,.06],armor);
-   rig.arms.push({upper,lower,side});
-   if(soldier&&side===1){
-    const gun=joint(lower,[0,-.325,-.035]);gun.name='rifle';gun.rotation.x=-1.4;
-    box(gun,[0,-.035,-.1],[.105,.11,.38],dark);box(gun,[0,.025,-.09],[.085,.045,.29],bone);
-    segment(gun,[0,-.025,-.27],[0,-.025,-.61],.025,.018,dark,6);box(gun,[0,-.135,-.06],[.06,.17,.085],dark);
-    box(gun,[0,.032,-.21],[.023,.018,.038],0xd8bb73,0x302000);
+   const arm:Arm={upper,lower,side};
+   rig.arms.push(arm);
+   if(soldier){
+    // Solve the two equal arm segments once in chest space. The left palm
+    // meets the foregrip and follows the right hand through recoil and gait.
+    const delta=new THREE.Vector3(0,.47,side===1?-.34:-.55).sub(upper.position);
+    const reach=delta.length(),axis=delta.clone().normalize();
+    const pole=new THREE.Vector3(side*.43,-1,0);
+    pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+    const elbow=delta.clone().multiplyScalar(.5).addScaledVector(pole,Math.sqrt(.34**2-reach**2/4));
+    const a=new THREE.Quaternion().setFromUnitVectors(ikDown,elbow.clone().normalize());
+    const b=new THREE.Quaternion().setFromUnitVectors(ikDown,delta.sub(elbow).normalize());
+    arm.hold={shoulder:a,elbow:a.clone().invert().multiply(b),
+     rest:new THREE.Quaternion().setFromEuler(new THREE.Euler(-.31,0,side*.54))};
+    oval(lower,[0,0,0],[.083,.082,.084],dark);
+    oval(lower,[0,-.339,0],[.074,.082,.064],dark);
+    if(side===1){
+     const gun=joint(lower,[0,-.34,0]);gun.name='rifle';
+     arm.hold.rifle=gun;arm.hold.aim=b.clone().invert();
+     box(gun,[0,.063,-.102],[.096,.107,.416],dark);
+     box(gun,[0,.124,-.082],[.076,.025,.306],armor);
+     box(gun,[0,.16,-.024],[.072,.053,.085],dark);
+     box(gun,[0,.041,-.231],[.093,.092,.146],armor);
+     segment(gun,[0,.062,-.288],[0,.062,-.592],.026,.018,dark,8);
+     segment(gun,[0,.062,-.558],[0,.062,-.628],.033,.032,armor,8);
+     box(gun,[0,-.068,-.102],[.062,.17,.085],dark);
+     box(gun,[0,.121,-.267],[.026,.036,.038],0xd8bb73,0x302000);
+    }
    }
   }
  }
@@ -338,7 +380,8 @@ export function updateCreatureRig(rig:CreatureRig,frame:CreatureFrame):void {
  if(restarted){rig.initialized=false;rig.walkStarted=false;rig.distance=0;rig.motion=0;rig.attackPose=0;rig.turn=0;rig.death=0;for(const leg of rig.legs)leg.initialized=false}
  if(dt===0&&rig.initialized&&!restarted)return;
  const scale=rig.root.scale.x,travel=rig.initialized?Math.hypot(frame.x-rig.previousX,frame.z-rig.previousZ):0;
- const reset=!rig.initialized||travel>2.5||(!frame.alive&&rig.death===0);
+ const reset=!rig.initialized||travel>2.5||(!frame.alive&&rig.death===0)
+  ||(!dinosaur&&frame.time-rig.previousTime>.25);
  if(!rig.initialized){rig.heading=frame.heading;rig.distance=0}
  const turnDelta=angleDelta(rig.heading,frame.heading),turnStep=turnDelta*(1-Math.exp(-(dinosaur?8:10)*dt));
  rig.heading+=turnStep;rig.turn=damp(rig.turn,dt?turnStep/dt:0,7,dt);
@@ -354,14 +397,20 @@ export function updateCreatureRig(rig:CreatureRig,frame:CreatureFrame):void {
  // Weight drops on contact; all leg targets remain on the ground through pelvis motion.
  rig.pelvis.position.y=rig.hipHeight+Math.cos(phase*2)*(dinosaur?.026:.017)*rig.motion+breathing;
  rig.pelvis.rotation.set(0,0,Math.sin(phase)*(dinosaur?.02:.027)*rig.motion);
- rig.chest.rotation.set((dinosaur?-.035:-.055)*rig.motion-(dinosaur?.07:.13)*attack,Math.sin(phase)*(soldier?.018:.045)*rig.motion,0);
+ rig.chest.rotation.set((dinosaur?-.035:-.055)*rig.motion-(dinosaur?.07:soldier?.035:.13)*attack,Math.sin(phase)*(soldier?.018:.045)*rig.motion,0);
  rig.neck.rotation.set((dinosaur?-.23:-.11)*attack+breathing*.9,-rig.turn*.013,0);
  const scan=dinosaur?Math.sin(frame.time*2.35+rig.distance*.24)*.16*(1-attack)*(1-rig.death):0;
  rig.head.rotation.set((frame.hurt>0?Math.sin(frame.time*40)*.055:0)+(dinosaur?-.085:0),scan,frame.hurt>0?-.055:scan*.25);
  rig.jaw.rotation.x=dinosaur?-.083-attack*.56-Math.sin(frame.time*3)*.021:soldier?0:-attack*.38;
- rig.model.rotation.set(rig.death*(dinosaur?-.07:.08),0,rig.death*(dinosaur?1.49:1.52));rig.model.position.y=rig.death*(dinosaur?.43:brute?.64:soldier?.45:.485);
+ if(soldier){
+  // Settle onto the pack. Rolling onto the shoulder left the upper boot suspended.
+  rig.model.rotation.set(rig.death*1.6,0,0);rig.model.position.y=rig.death*.307;
+ }else{
+  rig.model.rotation.set(rig.death*(dinosaur?-.07:.08),0,rig.death*(dinosaur?1.49:1.52));
+  rig.model.position.y=rig.death*(dinosaur?.43:brute?.64:.485);
+ }
  const stance=dinosaur?.62:.66,supportSpan=rig.stride*stance,half=supportSpan*.5;
- const scratch=new THREE.Vector2();
+ const scratch=ikGround;
  for(const leg of rig.legs){
   const q=(cycle+(leg.side>0?.5:0))%1;
   if(reset||!leg.initialized){
@@ -386,20 +435,44 @@ export function updateCreatureRig(rig:CreatureRig,frame:CreatureFrame):void {
    }
   }else{
    // A halted creature settles the lifted foot; stationary enemies never march in place.
+   if(!dinosaur&&frame.alive){
+    // Replant under the new facing on a stationary turn, even if the stride clock has stopped.
+    toWorld(rig,leg.hip.position.x,leg.hip.position.z+leg.side*.072,scratch);
+    leg.worldFoot.lerp(scratch,reset?1:1-Math.exp(-dt*13));
+   }
    leg.height=damp(leg.height,0,17,dt);leg.anchor.copy(leg.worldFoot);
   }
   leg.previous=q;
   const wx=(leg.worldFoot.x-frame.x)/scale,wz=(leg.worldFoot.y-frame.z)/scale,c=Math.cos(rig.heading),s=Math.sin(rig.heading);
-  const footX=wx*c-wz*s,footZ=wx*s+wz*c;
+  let footX=wx*c-wz*s,footZ=wx*s+wz*c;
+  if(!dinosaur){
+   // During sharp pivots a planted foot must never cross the other knee.
+   const lateral=leg.side*clamp(leg.side*footX,.116,Math.abs(leg.hip.position.x)+.16);
+   const reach=leg.hip.position.z+clamp(footZ-leg.hip.position.z,-half,half);
+   if(Math.abs(lateral-footX)>.0001||Math.abs(reach-footZ)>.0001){
+    footX=lateral;footZ=reach;
+    toWorld(rig,footX,footZ,leg.worldFoot);leg.anchor.copy(leg.worldFoot);
+   }
+  }
   poseLeg(rig,leg,footX,(dinosaur?.025:.077)+leg.height,footZ,toePitch);
-  if(rig.death>.05){leg.hip.rotation.x+=rig.death*.35;leg.knee.rotation.x-=rig.death*.25}
+  if(soldier&&rig.death>0){
+   const bend=leg.side>0?.36:.105;
+   leg.hip.rotation.set(leg.hip.rotation.x*(1-rig.death)+bend*rig.death,0,leg.side*.11*rig.death);
+   leg.knee.rotation.set(leg.knee.rotation.x*(1-rig.death)-(2*bend+(leg.side>0?.6:.511))*rig.death,0,0);
+   leg.hock.rotation.x+=(bend*.9-leg.hock.rotation.x)*rig.death;
+  }else if(rig.death>.05){leg.hip.rotation.x+=rig.death*.35;leg.knee.rotation.x-=rig.death*.25}
  }
  for(const arm of rig.arms){
   const swing=Math.sin(phase+(arm.side>0?Math.PI:0))*rig.motion;
   if(dinosaur){arm.upper.rotation.x=-.5-swing*.19+attack*1.12;arm.lower.rotation.x=1.69-attack*.63;arm.upper.rotation.z=-arm.side*(.18+attack*.24)}
-  else if(soldier){arm.upper.rotation.x=arm.side>0?.98:1.12;arm.lower.rotation.x=arm.side>0?.42:.58;arm.upper.rotation.x-=attack*.1;arm.upper.rotation.z=arm.side>0?-.06:.25}
+  else if(arm.hold){
+   const {shoulder,elbow,rest,rifle,aim}=arm.hold;
+   arm.upper.quaternion.copy(shoulder).slerp(rest,rig.death);
+   arm.lower.quaternion.copy(elbow).slerp(relaxed,rig.death);
+   if(rifle&&aim)rifle.quaternion.copy(aim).slerp(downRifle,rig.death);
+  }
   else{arm.upper.rotation.x=.13-swing*.36+attack*(arm.side<0?1.3:.86);arm.upper.rotation.z=-arm.side*(.14+attack*.34);arm.lower.rotation.x=.22+attack*(arm.side<0?.51:.76)}
-  arm.upper.rotation.x-=rig.death*.27;arm.lower.rotation.x+=rig.death*.42;
+  if(!soldier){arm.upper.rotation.x-=rig.death*.27;arm.lower.rotation.x+=rig.death*.42}
  }
  for(let i=0;i<rig.tail.length;i++){
   const tail=rig.tail[i];tail.rotation.y=-clamp(rig.turn,-3.2,3.2)*(.06+i*.018)+Math.sin(phase-i*.55)*rig.motion*(.045+i*.017);

@@ -16,6 +16,10 @@ These project prompts adapt examples from the [game development prompt catalogue
 
 > Inspect a raptor head-on and in profile at the curb. Check the silhouette of the jaw, the eye socket, scale pattern, connected limbs and contact shadows. Compare the surface of the barrel with its grip. Keep the street readable at night. Break reflected sign colours across rough asphalt as the viewpoint changes. Retain the moving 3D weapon and articulated joints on phones. Reuse the current engine and measure the cost of each pass.
 
+### Street and character checks
+
+> Inspect the first street from the agency threshold, then turn around and look back. Check the two facades as their doors open. Read the signs from the pavement. Move alongside the patrol car, inspect the tyres, grille and glazing, then check the drain, transport case and hazard from a low angle. Look for any visible collision geometry, floating details or duplicate road paint. Follow one guard through a turn, a halt and a return from off screen. Inspect both hands on the rifle and both knees and heels at rest. Repeat with the graphics preset switched.
+
 ### Performance and input regression
 
 `performance-optimization.s2`, `performance-optimization.s3`, `web-game-playtest.s2`, `web-game-playtest.s3`

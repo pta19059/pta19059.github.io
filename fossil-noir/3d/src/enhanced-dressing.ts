@@ -142,7 +142,7 @@ export class EnhancedDressing {
   private stain(x:number,y:number,z:number,w:number,h:number,tile:number,rx=0,ry=0){
     const geometry=new THREE.PlaneGeometry(w,h);this.tileUV(geometry,tile);this.add(geometry,this.grime,x,y,z,rx,ry);
   }
-  private floor(x:number,z:number){return this.chapter===0&&z>-20&&z<4&&Math.abs(x)>10.5?.165:.047}
+  private floor(x:number,z:number){return this.chapter===0&&z>-20&&z<4?(Math.abs(x)>10.5?.165:-.015):.047}
 
   private buildRelief(){
     const {walls}=this.level;
@@ -182,7 +182,7 @@ export class EnhancedDressing {
       }
     });
     // Existing opaque cover gets a subtle top rim, entirely within the block.
-    for(const wall of walls)if((wall.y??0)===0&&wall.h>.75&&wall.h<2&&wall.w>1.5&&wall.d>1){
+    for(const wall of walls)if(!wall.collisionOnly&&(wall.y??0)===0&&wall.h>.75&&wall.h<2&&wall.w>1.5&&wall.d>1){
       this.box(wall.x,wall.h-.055,wall.z,wall.w-.02,.075,wall.d-.02,this.dark);
       for(const side of [-1,1])this.box(wall.x+side*(wall.w/2-.026),wall.h*.5,wall.z,.035,wall.h-.08,wall.d-.025);
     }
@@ -190,11 +190,11 @@ export class EnhancedDressing {
 
   private buildGrounding(){
     for(const wall of this.level.walls){
-      if((wall.y??0)>0||wall.h<.65)continue;
+      if(wall.collisionOnly||(wall.y??0)>0||wall.h<.65)continue;
       const w=wall.w+.65,d=wall.d+.65;
       this.stain(wall.x,this.floor(wall.x,wall.z)-.002,wall.z,w,d,1,-Math.PI/2);
     }
-    const dimensions:Record<string,[number,number]>={tank:[2.2,2.2],locker:[1.15,1.6],chair:[1.3,1.3],terminal:[1.45,1.2],console:[1.6,1.3],lamp:[.9,.9],car:[2.7,4.6],'lab-table':[4.8,2.5],power:[1.4,1.3]};
+    const dimensions:Record<string,[number,number]>={tank:[2.2,2.2],locker:[1.15,1.6],chair:[1.3,1.3],terminal:[1.45,1.2],console:[1.6,1.3],lamp:[.9,.9],'lab-table':[4.8,2.5],power:[1.4,1.3]};
     for(const prop of this.level.props){
       const size=dimensions[prop.kind];if(!size)continue;
       this.stain(prop.x,this.floor(prop.x,prop.z)+.002,prop.z,size[0],size[1],0,-Math.PI/2,prop.rotation??0);

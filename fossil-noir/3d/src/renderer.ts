@@ -5,6 +5,7 @@ import {createRetroTexture,createDecal,type DecalKind} from './retro-textures';
 import {Atmosphere} from './atmosphere';
 import {buildSetDressing} from './set-dressing';
 import {buildDistrict} from './district';
+import {buildStreetProp,dressFreight,paintStreet,spillTexture} from './vesper-street';
 import {buildCampaignDressing} from './campaign-dressing';
 import {createCreatureTexture} from './creature-textures';
 import {createEffectTexture} from './effect-textures';
@@ -196,6 +197,17 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
  }
  private sign(text:string,x:number,y:number,z:number,width=3,height=.8,ry=0,fg='#86ffb8',bg='#101b20'){
   const t=signTexture(text,fg,bg);
+  if(height>width&&text.includes('/')){
+   // The short blade signs use the available width instead of stretching
+   // tiny centred text from an atlas slot intended for a horizontal board.
+   const g=(t.image as HTMLCanvasElement).getContext('2d')!;
+   g.fillStyle=bg;g.fillRect(4,4,248,56);g.fillStyle=fg;
+   text.split('/').forEach((line,i)=>{
+    const word=line.trim();g.save();g.translate(128,i?44:21);
+    g.font='900 48px sans-serif';g.scale((word.length===1?101:214)/g.measureText(word).width,.4);
+    g.fillText(word,0,0);g.restore();
+   });
+  }
   if(this.signCount<128){
    if(!this.signSheet){
     const sheet=document.createElement('canvas');sheet.width=2048;sheet.height=1024;
@@ -282,6 +294,7 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
  }
  private buildLevel(){
   const M=(k:string)=>this.mats.get(k)!;
+  const dressing={box:this.box.bind(this),addGeometry:this.addGeometry.bind(this),mat:this.mat.bind(this),basic:this.basic.bind(this),sign:this.sign.bind(this),decal:this.decal.bind(this)};
   this.box(-.7,-.12,-20,35,.2,69,M('road'));
   // Surface changes communicate each sector even at the native 320x200 resolution.
   this.box(0,-.005,8,10.5,.08,8.1,M('floor'));this.box(0,-.005,-26,14,.08,12.1,M('labfloor'));
@@ -290,7 +303,10 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   this.box(0,4.05,8,10.6,.12,8.3,M('ceiling'));this.box(0,4.5,-26,14.4,.12,12.2,M('ceiling'));
   this.box(11.3,4.5,-28,8.3,.12,8.3,M('ceiling'));this.box(0,4.5,-39,20.4,.12,14,M('ceiling'));this.box(-7,4.5,-49,8.3,.12,6.3,M('ceiling'));
   this.box(-15.4,4,-7,4.2,.1,6.2,M('ceiling'));
-  for(const w of this.level.walls){this.box(w.x,(w.y??0)+w.h/2,w.z,w.w,w.h,w.d,M(w.material));
+  for(const w of this.level.walls){
+   if(w.collisionOnly)continue;
+   if(w.z>-20&&w.z<4&&w.material==='crate')dressFreight(dressing,w);
+   this.box(w.x,(w.y??0)+w.h/2,w.z,w.w,w.h,w.d,M(w.material));
    if(w.h>3&&w.d<1){this.box(w.x,.15,w.z+.03,w.w,.25,w.d+.04,this.mat(0x17292b));this.box(w.x,3.08,w.z+.035,w.w,.1,w.d+.08,this.mat(0x3f6157))}
   }
   // Recessed door runners, paired pressure lines and an illuminated access
@@ -340,16 +356,21 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
    this.lamp(z<-46?-7:0,z>0?3.79:4.22,z,0xb0efc0);this.box(3,4.12,z,1.5,.08,.8,M('metal'));
    for(let i=0;i<6;i++)this.box(2.4+i*.22,4.02,z,.06,.035,.65,this.mat(0x12252a));
   }
-  for(const h of this.level.hazards){const material=new THREE.MeshBasicMaterial({color:0x408a3c,transparent:true,opacity:.76});this.mats.set(`hazard-${h.x}`,material);const mesh=new THREE.Mesh(new THREE.PlaneGeometry(h.w,h.d),material);mesh.rotation.x=-Math.PI/2;mesh.position.set(h.x,.11,h.z);this.scene.add(mesh);this.hazmat.push(mesh);
-   this.box(h.x,h.x<0?.14:.02,h.z,h.w+.2,.1,h.d+.2,this.mat(0x203c2d));for(let i=0;i<8;i++)this.box(h.x+(rnd(i)-.5)*h.w,.13,h.z+(rnd(i+13)-.5)*h.d,.12,.05,.12,this.basic(0x92d777))
+  const spill=spillTexture();
+  for(const h of this.level.hazards){
+   const material=new THREE.MeshBasicMaterial({map:spill,transparent:true,opacity:.9,depthWrite:false});
+   this.mats.set(`hazard-${h.x}`,material);
+   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(h.w,h.d),material);
+   mesh.rotation.x=-Math.PI/2;mesh.position.set(h.x,h.z<-20?.041:-.013,h.z);
+   this.scene.add(mesh);this.hazmat.push(mesh);
   }
+  paintStreet(dressing,this.level.walls,this.level.props);
   // Original props and small environmental stories.
   for(const p of this.level.props){
    const x=p.x,z=p.z,r=p.rotation??0;
-   if(p.kind==='neon')continue; // The district's large, distinct shop signs replace the repeated plaques.
-   if(['office-sign','facility-sign','sign'].includes(p.kind)){
-    const isNeon=p.kind==='neon';const y=p.kind==='office-sign'?3.75:p.kind==='facility-sign'?4.15:isNeon?4.9:3.6;
-    this.sign(p.label??'',x,y,z,p.kind==='facility-sign'?9:isNeon?4.8:5,p.kind==='facility-sign'?1.3:.85,r,isNeon&&z<-3?'#ff7095':'#96ffc9');
+   if(p.kind==='neon'||buildStreetProp(dressing,p))continue;
+   if(p.kind==='sign'){
+    this.sign(p.label??'',x,3.6,z,5,.85,r,'#96ffc9');
    }else if(p.kind==='portrait'){
     const material=new THREE.MeshBasicMaterial({map:portraitTexture()});this.mats.set('portrait',material);const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.12),material);mesh.position.set(x,2.1,z);mesh.rotation.y=Math.PI;this.scene.add(mesh);this.box(x,2.1,z+.08,1.04,1.27,.06,this.mat(0x5b5b42));
    }else if(p.kind==='office-board'){
@@ -361,14 +382,8 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
     this.box(x,1.02,z+.2,.9,.08,.5,this.mat(0x4a5954));
    }else if(p.kind==='lamp'){
     this.box(x,1.9,z,.13,3.8,.13,this.mat(0x405a55));this.box(x,3.7,z-.35,.12,.12,.8,this.mat(0x405a55));this.lamp(x,3.61,z-.68,0xafefcb);
-   }else if(p.kind==='car'){
-    this.box(x,1,z,1.8,.65,3.6,this.mat(0x493342),r);this.box(x,1.62,z-.2,1.58,.8,1.8,this.mat(0x293944),r);
-    this.box(x,1.63,z+.76,1.4,.48,.08,this.mat(0x183139),r);for(const sx of [-.97,.97])for(const sz of [-1.15,1.15])this.addGeometry(new THREE.CylinderGeometry(.39,.39,.24,8),this.mat(0x121d23),x+sx,.46,z+sz,0,0,Math.PI/2);
-    this.box(x,.78,z+1.86,1.1,.16,.08,this.basic(0x6b2336));this.box(x+.5,1.5,z,.04,.02,1.5,this.mat(0x949383),.3);
    }else if(p.kind==='barrels'){
     for(let i=0;i<3;i++){const bx=x+(i%2)*.68,bz=z+Math.floor(i/2)*.7;this.addGeometry(new THREE.CylinderGeometry(.29,.3,1,8),this.mat(i===2?0x5a5038:0x275043),bx,.5,bz);this.addGeometry(new THREE.CylinderGeometry(.31,.31,.07,8),this.mat(0x102c2b),bx,.22,bz);this.addGeometry(new THREE.CylinderGeometry(.31,.31,.07,8),this.mat(0x102c2b),bx,.78,bz);this.box(bx,.6,bz+.3,.17,.19,.02,this.basic(0xd5ad4d))}
-   }else if(p.kind==='rubble'){
-    for(let i=0;i<12;i++)this.box(x+(rnd(i)-.5)*2,.18+rnd(i+10)*.18,z+(rnd(i+20)-.5)*2,.3+rnd(i+30)*.6,.25+rnd(i+40)*.4,.25+rnd(i+50)*.6,M('concrete'),rnd(i+60)*TAU);
    }else if(p.kind==='tank'){
     this.addGeometry(new THREE.CylinderGeometry(.6,.65,.27,8),M('metal'),x,.14,z);this.addGeometry(new THREE.CylinderGeometry(.55,.55,2.5,8),this.mat(0x246447,0x103921),x,1.52,z);
     this.addGeometry(new THREE.CylinderGeometry(.65,.65,.28,8),M('metal'),x,2.91,z);this.box(x-.32,1.6,z+.45,.15,2.3,.15,this.basic(0x65cb85));this.box(x,1.8,z+.52,.28,.6,.16,this.mat(0x73ac66));
@@ -388,12 +403,6 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
     this.sign('EXTRACTION / LEVEL 01',x,2.4,-51.91,5,.9);this.box(x,.05,z,6,.16,4,M('metal'));for(let i=0;i<5;i++)this.box(x,.17,z-2+i,6,.03,.12,this.mat(0xac973d));
    }else if(p.kind==='warning'){
     this.sign('AXIOM / PROJECT LAZARUS',0,3.8,-45.62,7,.8);this.sign(p.label??'',10,3.3,z,4,.65,-Math.PI/2,'#ff6b56');
-   }else if(p.kind==='street-mark'){
-    for(let i=0;i<3;i++)this.box(x,.05,z+(i-1)*1.8,.18,.03,.9,this.mat(0x8c946b));
-   }else if(p.kind==='drain'){
-    this.box(x,.04,z,1.7,.08,.6,this.mat(0x0a181d));for(let i=0;i<12;i++)this.box(x-.8+i*.14,.095,z,.055,.02,.5,this.mat(0x52645c));
-   }else if(p.kind==='corpse'||p.kind==='skeleton'){
-    this.box(x,.17,z,.45,.3,1.5,this.mat(p.kind==='corpse'?0x4d3041:0xa2a18a),.55);this.box(x-.24,.16,z+.75,.35,.23,.34,this.mat(0x767767));this.box(x,.025,z+.15,1.7,.02,2,this.mat(0x4d1627));
    }else if(p.kind==='chair'){
     this.box(x,.55,z,.6,.12,.6,this.mat(0x383741));this.box(x,.97,z+.25,.6,.8,.09,this.mat(0x393841));for(const sx of [-.23,.23])for(const sz of [-.23,.23])this.box(x+sx,.28,z+sz,.06,.5,.06,M('metal'));
    }else if(p.kind==='bottles'){
@@ -403,8 +412,8 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
    }
   }
   this.buildEnvironmentDetails();
-  buildSetDressing({box:this.box.bind(this),addGeometry:this.addGeometry.bind(this),mat:this.mat.bind(this),basic:this.basic.bind(this),sign:this.sign.bind(this),decal:this.decal.bind(this)});
-  buildDistrict({box:this.box.bind(this),addGeometry:this.addGeometry.bind(this),mat:this.mat.bind(this),basic:this.basic.bind(this),sign:this.sign.bind(this),decal:this.decal.bind(this)});
+  buildSetDressing(dressing);
+  buildDistrict(dressing);
   // A handful of local lights, rather than a light per luminous decorative prop.
   for(const [x,y,z,color,power]of [[0,2.6,7,0xffbc79,9],[0,3,-26,0x8bcabd,9],[0,3,-39,0x54d799,10],[9,3.6,-5.5,0xcf4b8c,12],[-9,3.6,-1.7,0xffba6c,13],[-9,3.7,-12,0x66a9dc,9]]){
    const l=new THREE.PointLight(color,power,13,2);l.position.set(x,y,z);this.lights.push(l);this.scene.add(l);
@@ -413,7 +422,7 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
  private decal(kind:DecalKind,x:number,y:number,z:number,w:number,h:number,ry=0,floor=false){
   const key=`decal-${kind}`;let mat=this.mats.get(key);
   if(!mat){mat=new THREE.MeshBasicMaterial({map:createDecal(kind),alphaTest:.12,side:THREE.DoubleSide,depthWrite:!floor,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});this.mats.set(key,mat)}
-  this.addGeometry(new THREE.PlaneGeometry(w,h),mat,x,y,z,floor?-Math.PI/2:0,ry);
+  this.addGeometry(new THREE.PlaneGeometry(w,h),mat,x,y,z,floor?-Math.PI/2:0,floor?0:ry,floor?ry:0);
  }
  private buildEnvironmentDetails(){
   const M=(k:string)=>this.mats.get(k)!;
@@ -443,17 +452,9 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
    for(let z=2;z>-20;z-=4){this.box(side*12.75,5.4,z,.09,.24,.2,trim);this.box(side*11.78,.13,z,2.25,.024,.025,dark)}
    for(let z=1;z>-20;z-=6){this.box(side*11.68,.143,z,.7,.02,.42,dark);for(let i=0;i<7;i++)this.box(side*11.68-.3+i*.1,.16,z,.038,.018,.38,trim)}
   }
-  // Painted lane wear and flat pixel reflections evoke rain without expensive mirrors.
-  for(let i=0;i<16;i++){const z=2-i*1.35;this.box(.6,.038,z,.12,.012,.62,this.mat(0x8d9167));for(let j=0;j<3;j++)this.box(.58+(rnd(i+j)-.5)*.13,.047,z+(rnd(i+j+20)-.5)*.65,.08,.004,.05,M('road'))}
-  for(const [x,z,w,d] of [[5,-4,2.8,1.6],[-5,-7,3.5,1.4],[9,-16,2.6,1.6],[-10,-1,2,1.2],[2,-17,3.2,1.5]])this.decal('puddle',x,.049,z,w,d,0,true);
-  for(let i=0;i<8;i++){const x=-10.7+rnd(i+42)*21,z=-1-rnd(i+90)*18;this.decal('paper',x,.048,z,.23,.31,rnd(i)*TAU,true)}
-  // Existing car collider gets original bodywork, grille, cracked glazing and tyres.
-  this.box(-7,.85,-8.17,1.75,.14,.1,trim);for(let i=0;i<10;i++)this.box(-7.6+i*.13,1.02,-8.11,.044,.13,.04,dark);
-  for(const x of [-7.59,-6.41]){this.box(x,1.12,-8.12,.28,.19,.045,this.mat(0xa1a58e));this.box(x,1.13,-8.09,.21,.07,.015,this.basic(0x778e76))}
-  this.box(-7,1.38,-8.22,1.53,.03,.1,rust);this.box(-7.2,1.66,-9.2,.026,.45,.028,silver,.6);
-  for(const sx of [-.97,.97])for(const sz of [-1.15,1.15]){
-   this.addGeometry(new THREE.CylinderGeometry(.2,.2,.27,8),trim,-7+sx,.46,-10+sz,0,0,Math.PI/2);
-   this.addGeometry(new THREE.CylinderGeometry(.085,.085,.28,6),dark,-7+sx,.46,-10+sz,0,0,Math.PI/2);
+  for(let i=0;i<8;i++){
+   const x=-10.3+rnd(i+42)*20.6,z=-1-rnd(i+90)*18;
+   this.decal('paper',x,-.013,z,.23,.31,rnd(i)*TAU,true);
   }
   // Industrial interiors: bolted seams, duct flanges, control cards, cable trays.
   for(const [half,z0,z1] of [[6.98,-21,-31],[9.98,-33,-45]])for(const side of [-1,1]){
@@ -544,6 +545,7 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   const group=new THREE.Group();group.position.set(d.x,0,d.z);this.mesh(new THREE.BoxGeometry(d.w,3.2,d.d),this.mats.get('door')!,0,1.6,0,group);
   const horizontal=d.w>d.d;if(horizontal){this.localBox(group,0,1.58,d.d/2+.015,d.w*.85,.08,.035,0x73ad88);this.localBox(group,d.w*.35,1.3,d.d/2+.03,.15,.25,.03,d.locked?0xee7b36:0x78eab0,0x225532)}else this.localBox(group,-d.w/2-.015,1.58,0,.035,.08,d.d*.85,0x73ad88);
   this.scene.add(group);this.doorGroups.set(d.id,group);
+  if((this.level.chapterId??0)===0&&d.id==='facility')return; // Built into the entrance canopy.
   const sx=horizontal?d.x:d.x-.3,sz=horizontal?d.z+.33:d.z;this.sign(d.label,sx,3.57,sz,horizontal?Math.min(d.w+1.4,5):2.4,.5,horizontal?0:-Math.PI/2,d.locked?'#ffb05d':'#8ccdaa');
  }
  private creatureMaterial(kind:EnemyKind,mount:boolean,color:number,emissive=0):THREE.Material {
@@ -573,15 +575,36 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   const {kind,ammoFor}=item,group=new THREE.Group();group.name=`pickup-${item.id}`;
   const palette={health:0xeabda1,armor:0x4ba9b4,ammo:0xc39945,keycard:0x78ee9d,evidence:0xc8b786,revolver:0xaebcb1,shotgun:0xd99863,plasma:0x63e89b,machinegun:0x768785,railgun:0x7ebeff,arc:0xb6a1ff};const col=palette[kind==='ammo'&&ammoFor?ammoFor:kind];
   if(kind==='revolver'){
-   this.localBox(group,0,.022,0,.146,.119,.079,0x293d48);
-   this.localBox(group,.168,.056,0,.2,.06,.051,0x697f8a);
-   this.localBox(group,.166,.092,0,.211,.014,.026,0xc0cace);
-   this.localBox(group,.252,.106,0,.012,.02,.018,0xa0e7ce);
-   this.localBox(group,-.094,-.078,0,.077,.166,.061,0x553928).rotation.z=-.33;
-   this.mesh(new THREE.CylinderGeometry(.057,.057,.086,12),this.mat(0xaab8bc),.006,.019,0,group).rotation.z=Math.PI/2;
-   this.mesh(new THREE.TorusGeometry(.045,.009,5,12),this.mat(0xb59360),-.005,-.05,0,group);
+   const steel=0x849ca8,blue=0x273b4a,bright=0xc0cace,walnut=0x70472e;
+   this.localBox(group,0,.022,0,.149,.124,.082,blue);
+   this.localBox(group,.17,.061,0,.222,.051,.056,steel);
+   this.localBox(group,.168,.093,0,.223,.014,.025,bright);
+   this.localBox(group,.257,.107,0,.016,.018,.02,0xa0e7ce);
+   this.localBox(group,.156,.024,0,.177,.024,.042,blue);
+   this.localBox(group,-.068,.087,0,.049,.015,.023,steel).rotation.z=-.42;
+   this.localBox(group,-.094,-.078,0,.084,.173,.066,blue).rotation.z=-.33;
+   this.localBox(group,-.119,-.161,0,.092,.017,.07,steel).rotation.z=-.12;
+   this.mesh(new THREE.CylinderGeometry(.055,.055,.098,14),this.mat(steel),.006,.019,0,group).rotation.z=Math.PI/2;
+   this.mesh(new THREE.TorusGeometry(.045,.008,5,14),this.mat(0xb59360),-.005,-.05,0,group);
+   this.localBox(group,-.013,-.051,0,.011,.036,.014,blue).rotation.z=-.34;
+   for(const side of [-1,1]){
+    this.localBox(group,-.094,-.084,side*.037,.069,.141,.02,walnut).rotation.z=-.33;
+    for(const y of [-.123,-.048])this.mesh(new THREE.CylinderGeometry(.006,.006,.007,7),this.mat(bright),-.094+(y+.084)*.34,y,side*.047,group).rotation.x=Math.PI/2;
+    for(let i=0;i<4;i++)this.localBox(group,.113+.024*i,.061,side*.029,.013,.018,.005,blue);
+    for(let i=-1;i<=1;i++)this.localBox(group,.009,.019+i*.031,side*(i===0?.054:.045),.069,.013,.006,blue);
+   }
   }
-  else if(kind==='health'){this.localBox(group,0,0,0,.55,.34,.3,0xc4d1bf);this.localBox(group,0,0,.16,.3,.08,.015,0xc64141);this.localBox(group,0,0,.161,.08,.27,.015,0xc64141)}
+  else if(kind==='health'){
+   this.localBox(group,0,0,0,.531,.322,.269,0xe8edda);
+   this.localBox(group,0,.218,0,.201,.037,.046,0x263e48);
+   for(const s of [-1,1]){
+    this.localBox(group,s*.076,.185,0,.04,.063,.046,0x263e48);
+    this.localBox(group,s*.203,0,0,.039,.334,.284,0x263e48);
+    this.localBox(group,s*.269,0,0,.014,.081,.271,0xac363b);
+    this.localBox(group,0,0,s*.138,.249,.073,.014,0xbc313d);
+    this.localBox(group,0,0,s*.14,.072,.227,.014,0xbc313d);
+   }
+  }
   else if(kind==='armor'){this.localBox(group,0,0,0,.45,.42,.24,col);this.localBox(group,0,.26,0,.22,.13,.2,0x93c7b3);for(const s of [-1,1])this.localBox(group,s*.27,.1,0,.1,.3,.22,col)}
   else if(kind==='ammo'){
    this.localBox(group,0,0,0,.5,.3,.35,0x303a3b);this.localBox(group,0,.09,.184,.4,.08,.025,col);
@@ -598,7 +621,7 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   if(this.mobile)this.mergeFittings(group);
   const ringMat=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.6,side:THREE.DoubleSide});
   ringMat.forceSinglePass=true;
-  const ring=new THREE.Mesh(new THREE.RingGeometry(.28,.36,12),ringMat);ring.rotation.x=-Math.PI/2;ring.position.y=kind==='revolver'?-.19:-.43;group.add(ring);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.305,.344,24),ringMat);ring.rotation.x=-Math.PI/2;ring.position.y=kind==='revolver'?-.19:-.43;group.add(ring);
   // Ammunition cartridges and repeated armor parts rotate as one object.
   // Merge those rigid parts per surface instead of drawing every small box.
   const batches=new Map<THREE.Material,THREE.Mesh[]>();
@@ -750,7 +773,8 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
    if(group)group.visible=visible&&!prop.destroyed;if(ruin)ruin.visible=visible&&prop.destroyed;
   }
   for(let i=0;i<this.lamps.length;i++)this.lamps[i].visible=Math.sin(this.clock*3+i*1.73)>.0||i%4!==1||Math.sin(this.clock*31+i)>-.7;
-  for(let i=0;i<this.hazmat.length;i++){const m=this.hazmat[i].material as THREE.MeshBasicMaterial;m.color.setRGB(.22+.04*Math.sin(this.clock*3),.48+.07*Math.sin(this.clock*2+i),.19)}
+  for(let i=0;i<this.hazmat.length;i++){const m=this.hazmat[i].material as THREE.MeshBasicMaterial;if(m.map)m.color.setRGB(.8,.87+.11*Math.sin(this.clock*2+i),.75);
+   else m.color.setRGB(.22+.04*Math.sin(this.clock*3),.48+.07*Math.sin(this.clock*2+i),.19)}
   let count=0;for(const fx of state.effects){
    const age=1-fx.life/fx.maxLife,explosion=fx.kind==='explosion',shard=fx.kind==='shard';
    // The viewmodel already paints Elias's flash; a near-camera world cloud obscures aiming.
@@ -781,7 +805,7 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   this.bounds.center.set(x,1,z);this.bounds.radius=radius;
   return this.frustum.intersectsSphere(this.bounds);
  }
- private curbstep(x:number,z:number){if((this.level.chapterId??0)!==0)return 0;return z>-20&&z<4&&Math.abs(x)>10.5&&Math.abs(x)<13.1?.12:0;}
+ private curbstep(x:number,z:number){if((this.level.chapterId??0)!==0)return 0;return z>-20&&z<4?(Math.abs(x)>10.5&&Math.abs(x)<13.1?.143:Math.abs(x)<=10.5?-.02:.035):.035;}
  private sectorVisible(z:number,state:GameState){
   // Even a partly raised door can expose feet or a crouching player's sightline.
   if((this.level.chapterId??0)!==0)return true;

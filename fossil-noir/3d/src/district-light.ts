@@ -37,11 +37,14 @@ export function wetStreet(material: THREE.MeshStandardMaterial | THREE.MeshBasic
         vec3 neon = vec3(.9,.32,.07)/(1.+dot(pool,pool)*.11)
                   + vec3(.86,.06,.22)/(1.+dot(rose,rose)*.12)
                   + vec3(.025,.43,.45)/(1.+dot(teal,teal)*.11);
-        float gloss = (1.-viewDir.y) * (.14 + smoothstep(.065,.19,bits));
+        float grain = texture2D(map,st*.83).r;
+        float wetPatch = smoothstep(.099,.156,texture2D(map,st*.067).r);
+        float gloss = (1.-viewDir.y) * (.16 + smoothstep(.087,.174,bits)) * (.68+.55*wetPatch);
+        outgoingLight *= .77 + .30 * smoothstep(.071,.171,grain) - .18*wetPatch;
         outgoingLight += mask * gloss * (neon * 1.65 + vec3(.009,.025,.042));
         #include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => 'vesper-asphalt-1';
+  material.customProgramCacheKey = () => 'vesper-asphalt-2';
 }
 
 /** Painted scenery on phones keeps the high-resolution albedo. A fixed key,

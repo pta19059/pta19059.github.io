@@ -69,7 +69,7 @@ export class Atmosphere {
   if(this.enhanced===enhanced)return;this.enhanced=enhanced;
   for(const {kind,material} of this.stamps){material.map?.dispose();material.map=stamp(kind,enhanced);material.needsUpdate=true;}
  }
- private floor(x:number,z:number){if((this.level.chapterId??0)!==0)return .057;return z>-20&&z<4&&Math.abs(x)>10.5?.167:.057}
+ private floor(x:number,z:number){if((this.level.chapterId??0)!==0)return .057;return z>-20&&z<4&&Math.abs(x)<13.1?(Math.abs(x)>10.5?.167:-.009):.057}
  private ground(mesh:THREE.InstancedMesh,index:number,x:number,z:number,width:number,depth:number,y=this.floor(x,z)){
   this.object.position.set(x,y,z);this.object.rotation.set(-Math.PI/2,0,0);this.object.scale.set(width,depth,1);this.object.updateMatrix();mesh.setMatrixAt(index,this.object.matrix);
  }
@@ -82,7 +82,12 @@ export class Atmosphere {
    if(shadowCount<128&&enemy.alive&&enemy.kind==='raptor'){
     this.ground(this.shadows,shadowCount++,enemy.x-Math.sin(enemy.heading)*.72,enemy.z-Math.cos(enemy.heading)*.72,.84,.83);
    }
-   if(!enemy.alive&&bloodCount<128)this.ground(this.blood,bloodCount++,enemy.x,enemy.z,r*2.8,r*2.1,this.floor(enemy.x,enemy.z)+.004);
+   if(!enemy.alive&&bloodCount<128){
+    const shift=enemy.kind==='soldier'?1.1:0;
+    const x=enemy.x+shift*Math.sin(enemy.heading),z=enemy.z+shift*Math.cos(enemy.heading);
+    this.ground(this.blood,bloodCount++,x,z,r*2.8,r*2.1,this.floor(x,z)+.004);
+    if(shift&&shadowCount<128)this.ground(this.shadows,shadowCount++,x,z,1.57,1.55);
+   }
   }
   if(!state.player.mounted&&!this.level.safe&&state.mount.x>=this.level.bounds.minX&&state.mount.x<=this.level.bounds.maxX&&state.mount.z>=this.level.bounds.minZ&&state.mount.z<=this.level.bounds.maxZ&&shadowCount<128)this.ground(this.shadows,shadowCount++,state.mount.x,state.mount.z,2.7,1.65);
   this.shadows.count=shadowCount;this.blood.count=bloodCount;this.shadows.instanceMatrix.needsUpdate=this.blood.instanceMatrix.needsUpdate=true;
