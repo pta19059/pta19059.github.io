@@ -20,7 +20,7 @@ export class CreatureSkin {
   private enabled=true;
   private disposed=false;
 
-  constructor(private readonly rig:CreatureRig) {
+  constructor(private readonly rig:CreatureRig,preferIndexed=false) {
     rig.root.updateWorldMatrix(true,true);
     const rootInverse=rig.root.matrixWorld.clone().invert();
     const meshes:THREE.Mesh[]=[];
@@ -28,6 +28,9 @@ export class CreatureSkin {
       if(object instanceof THREE.Mesh&&!('isSkinnedMesh' in object)&&!object.userData.rigidSkinSource)meshes.push(object);
     });
     if(!meshes.length)throw new Error('CreatureSkin requires an authored creature mesh.');
+    // A multi-material attachment can share vertices across two painted groups.
+    // In that case preserve the original per-corner attributes for the whole rig.
+    const indexed=preferIndexed&&meshes.every(m=>m.geometry.index!==null&&!Array.isArray(m.material));
     const bones:THREE.Bone[]=[],indices=new Map<THREE.Object3D,number>();
     const batches=new Map<THREE.Material,SkinPart[]>();
     for(const source of meshes) {
@@ -40,7 +43,7 @@ export class CreatureSkin {
       }
       const transformed=source.geometry.clone();
       transformed.applyMatrix4(new THREE.Matrix4().multiplyMatrices(rootInverse,source.matrixWorld));
-      const flat=transformed.index?transformed.toNonIndexed():transformed;
+      const flat=!indexed&&transformed.index?transformed.toNonIndexed():transformed;
       if(flat!==transformed)transformed.dispose();
       // All authored rigs have these channels; defaults also keep original
       // attachments compatible with the same material batches.
@@ -90,9 +93,18 @@ export class CreatureSkin {
       materials.push(material);geometries.push(geometry);
       for(const part of batch){const count=part.geometry.getAttribute('position').count;ranges.push({source:part.source,start,count,sourceStart:part.sourceStart});start+=count;part.geometry.dispose();}
     }
+    // Three draw groups count indices. Atlas painting addresses vertex buffers,
+    // with an independent contiguous vertex range for each merged material.
+    const vertexGroups=geometries.map((g,materialIndex)=>({materialIndex,count:g.getAttribute('position').count}));
     const geometry=mergeGeometries(geometries,true);
     for(const part of geometries)part.dispose();
     if(!geometry)throw new Error('CreatureSkin could not merge its material groups.');
+    if(indexed){
+      let offset=0;
+      geometry.userData.skinVertices=vertexGroups.map(group=>{
+        const start=offset;offset+=group.count;return {...group,start};
+      });
+    }
     this.skeleton=new THREE.Skeleton(bones);
     this.mesh=new THREE.SkinnedMesh(geometry,materials);this.mesh.name='creature-rigid-skin';
     this.mesh.frustumCulled=false;this.mesh.userData.rigidSkinRanges=ranges;

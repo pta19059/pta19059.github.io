@@ -38,7 +38,8 @@ export class SpecimenAtlas {
     const pos = geometry.getAttribute('position'), uv = geometry.getAttribute('uv');
     const colors = new Float32Array(pos.count * 3);
     const materials = mesh.material as THREE.MeshLambertMaterial[];
-    for (const group of geometry.groups) {
+    const spans:typeof geometry.groups=geometry.userData.skinVertices??geometry.groups;
+    for (const group of spans) {
       const m = materials[group.materialIndex ?? 0];
       const tex = m.map;
       let tile = 0;

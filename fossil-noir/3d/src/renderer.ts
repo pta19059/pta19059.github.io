@@ -127,7 +127,7 @@ export class Renderer {
   for(const e of this.level.enemies)this.ensureEnemy(e);
   for(const p of this.level.pickups){const group=this.buildPickup(p);group.position.set(p.x,.5,p.z);this.scene.add(group);this.pickupGroups.set(p.id,group)}
   this.mountRig=buildCreatureRig('raptor',true,(color,emissive=0)=>this.creatureMaterial('raptor',true,color,emissive),this.mobile);this.mountRig.root.position.set(this.level.mount.x,0,this.level.mount.z);this.mountRig.root.rotation.y=this.mountHeading;this.scene.add(this.mountRig.root);
-  this.mountSkin=new CreatureSkin(this.mountRig);this.specimens.pack(this.mountSkin.mesh,0);this.mountSkin.setEnabled(false);
+  this.mountSkin=new CreatureSkin(this.mountRig,this.mobile);this.specimens.pack(this.mountSkin.mesh,0);this.mountSkin.setEnabled(false);
   this.effectMat=new THREE.MeshBasicMaterial({color:0xffffff,map:createEffectTexture(),transparent:true,opacity:.94,alphaTest:.07,depthWrite:false});
   this.effectMat.onBeforeCompile=shader=>{
    shader.vertexShader='attribute float effectTile;\nattribute float effectAlpha;\nvarying float vEffectTile;\nvarying float vEffectAlpha;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvEffectTile=effectTile;vEffectAlpha=effectAlpha;');
@@ -285,7 +285,7 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
    }
   }
   rig.root.position.set(e.x,0,e.z);this.enemyGroups.set(e.id,rig);this.scene.add(rig.root);
-  const skin=new CreatureSkin(rig);this.specimens.pack(skin.mesh,rnd(e.x+e.z*3)*2-1);skin.setEnabled(this.enhanced);this.enemySkins.set(e.id,skin);if(this.enhanced)this.applyMaterials(rig.root,true);return rig;
+  const skin=new CreatureSkin(rig,this.mobile);this.specimens.pack(skin.mesh,rnd(e.x+e.z*3)*2-1);skin.setEnabled(this.enhanced);this.enemySkins.set(e.id,skin);if(this.enhanced)this.applyMaterials(rig.root,true);return rig;
  }
  private removeTransientGroup(group:THREE.Group){
   group.removeFromParent();
@@ -755,7 +755,9 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   }
   const presentEnemies=new Set(state.enemies.map(e=>e.id));for(const [id,rig] of this.enemyGroups)if(!presentEnemies.has(id)){this.enemySkins.get(id)?.dispose();this.enemySkins.delete(id);this.removeTransientGroup(rig.root);this.enemyGroups.delete(id)}
   const presentPickups=new Set(state.pickups.map(item=>item.id));for(const [id,g] of this.pickupGroups)if(!presentPickups.has(id)){this.removeTransientGroup(g);this.pickupGroups.delete(id)}
-  for(const item of state.pickups){let g=this.pickupGroups.get(item.id);if(!g){g=this.buildPickup(item);this.pickupGroups.set(item.id,g);this.scene.add(g);if(this.enhanced)this.applyMaterials(g,true)}g.visible=!item.collected&&this.sectorVisible(item.z,state)&&this.inView(item.x,item.z,1.4);if(g.visible){const first=item.id==='revolver'&&(this.level.chapterId??0)===0;
+  // The sealed speakeasy is fully separated from Vesper until its door starts rising.
+  const hideSecret=(this.level.chapterId??0)===0&&p.x>-13&&state.doors.some(d=>d.id==='secret'&&d.open===0);
+  for(const item of state.pickups){let g=this.pickupGroups.get(item.id);if(!g){g=this.buildPickup(item);this.pickupGroups.set(item.id,g);this.scene.add(g);if(this.enhanced)this.applyMaterials(g,true)}g.visible=!item.collected&&!(hideSecret&&item.x<-13.6)&&this.sectorVisible(item.z,state)&&this.inView(item.x,item.z,1.4);if(g.visible){const first=item.id==='revolver'&&(this.level.chapterId??0)===0;
     g.position.set(item.x,(first?1.43:.48)+Math.sin(this.clock*3+item.x)*(first?.025:.06),item.z);
     g.rotation.y=first?.23+Math.sin(this.clock*1.7)*.19:this.clock*.75}}
   const mount=state.mount,previous=this.lastMountPosition;

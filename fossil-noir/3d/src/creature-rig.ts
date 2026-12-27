@@ -25,15 +25,18 @@ const ikTarget=new THREE.Vector3(),ikDirection=new THREE.Vector3(),ikPole=new TH
 const ikPelvisInverse=new THREE.Quaternion(),ikUpperRotation=new THREE.Quaternion(),ikLowerRotation=new THREE.Quaternion(),ikMetaRotation=new THREE.Quaternion(),ikFootRotation=new THREE.Quaternion(),ikTempRotation=new THREE.Quaternion();
 
 /** Bake all rigid details that share a joint/material into one draw call. */
-function batchJoint(group:THREE.Group){
- for(const child of [...group.children])if(child instanceof THREE.Group)batchJoint(child);
+function batchJoint(group:THREE.Group,compact:boolean){
+ for(const child of [...group.children])if(child instanceof THREE.Group)batchJoint(child,compact);
  const batches=new Map<THREE.Material,THREE.Mesh[]>();
  for(const child of [...group.children])if(child instanceof THREE.Mesh&&!Array.isArray(child.material)){
   const meshes=batches.get(child.material)??[];meshes.push(child);batches.set(child.material,meshes);
  }
  for(const [material,meshes]of batches){
   if(meshes.length<2)continue;
-  const geometries=meshes.map(mesh=>{mesh.updateMatrix();const copy=mesh.geometry.clone().applyMatrix4(mesh.matrix);if(!copy.index)return copy;const flat=copy.toNonIndexed();copy.dispose();return flat});
+  // Mobile primitives already share vertices around every ring and joint.
+  // Keep the index across merges so each unique vertex only needs skinning once.
+  const indexed=compact&&meshes.every(m=>m.geometry.index!==null);
+  const geometries=meshes.map(mesh=>{mesh.updateMatrix();const copy=mesh.geometry.clone().applyMatrix4(mesh.matrix);if(indexed||!copy.index)return copy;const flat=copy.toNonIndexed();copy.dispose();return flat});
   const geometry=mergeGeometries(geometries,false);
   if(geometry){for(const mesh of meshes){group.remove(mesh);mesh.geometry.dispose()}group.add(new THREE.Mesh(geometry,material))}
   for(const g of geometries)g.dispose();
@@ -341,7 +344,7 @@ export function buildCreatureRig(kind:EnemyKind,mount:boolean,material:Surface,c
  rig.legs.forEach(leg=>{const side=leg.side<0?'left':'right';leg.hip.name=`${side}-thigh`;leg.knee.name=`${side}-knee`;leg.hock.name=`${side}-hock`;leg.foot.name=`${side}-foot`});
  rig.arms.forEach(arm=>{const side=arm.side<0?'left':'right';arm.upper.name=`${side}-upper-arm`;arm.lower.name=`${side}-elbow`});
  rig.tail.forEach((tail,i)=>tail.name=`tail-${i}`);
- batchJoint(model);
+ batchJoint(model,compact);
  updateCreatureRig(rig,{x:0,z:0,heading:0,speed:0,attack:0,hurt:0,alive:true,time:0,dt:0});
  rig.initialized=false;for(const leg of rig.legs)leg.initialized=false;
  return rig;

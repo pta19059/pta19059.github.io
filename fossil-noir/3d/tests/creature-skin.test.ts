@@ -14,13 +14,13 @@ const variants:{kind:EnemyKind;mount:boolean;name:string}[]=[
  {kind:'raptor',mount:true,name:'rideable dinosaur'},
 ];
 
-function fixture(kind:EnemyKind,mount=false){
+function fixture(kind:EnemyKind,mount=false,compact=false){
  const materials=new Map<string,THREE.Material>();
  const rig=buildCreatureRig(kind,mount,(color,emissive=0)=>{
   const key=`${color}-${emissive}`;
   if(!materials.has(key))materials.set(key,new THREE.MeshLambertMaterial({color,emissive}));
   return materials.get(key)!;
- });
+ },compact);
  const sources:THREE.Mesh[]=[];
  rig.root.traverse(object=>{if(object instanceof THREE.Mesh)sources.push(object)});
  const geometry=new Set(sources.map(source=>source.geometry));
@@ -181,4 +181,28 @@ test('skin mode switches and disposal preserve original visibility and borrowed 
   assert.equal(skin.mesh.parent,null,'late mode callbacks cannot resurrect a disposed skin');
   assert.deepEqual(value.sources.map(source=>source.visible),visibility);
  }finally{skin.dispose();value.release()}
+});
+
+test('indexed phone skins reproduce every triangle, joint, UV and material with fewer vertices',()=>{
+ for(const {kind,mount,name} of variants){
+  const original=fixture(kind,mount,true),optimized=fixture(kind,mount,true);
+  const flat=new CreatureSkin(original.rig),indexed=new CreatureSkin(optimized.rig,true);
+  const a=flat.mesh.geometry,b=indexed.mesh.geometry;
+  assert.ok(b.index,name);
+  assert.ok(b.attributes.position.count<a.attributes.position.count*.72,name+' shares joint vertices');
+  assert.equal(b.index.count,a.attributes.position.count);
+  assert.deepEqual(b.groups,a.groups);
+  const spans=b.userData.skinVertices;
+  assert.equal(spans.length,b.groups.length);
+  for(const group of b.groups){
+   const span=spans[group.materialIndex!];
+   for(let j=group.start;j<group.start+group.count;j++){
+    const v=b.index.getX(j);
+    assert.ok(v>=span.start&&v<span.start+span.count);
+   }
+  }
+  const expanded=b.toNonIndexed();
+  for(const key of Object.keys(a.attributes))assert.deepEqual(expanded.attributes[key].array,a.attributes[key].array,name+' '+key);
+  expanded.dispose();indexed.dispose();flat.dispose();optimized.release();original.release();
+ }
 });
