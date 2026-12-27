@@ -15,7 +15,7 @@ import {createCampaignSurface} from './campaign-surfaces';
 import {EnhancedDressing} from './enhanced-dressing';
 import {WeaponModels} from './weapon-models';
 import {RenderEffects} from './render-effects';
-import {renderProfile} from './graphics-policy';
+import {AdaptiveResolution,renderProfile} from './graphics-policy';
 import {CreatureSkin} from './creature-skin';
 import type {EnemyKind,EnemyDef,GameState,Settings,Wall,PickupDef,DestructibleDef,LevelData} from './types';
 
@@ -78,10 +78,7 @@ export class Renderer {
  private originalMaterials=new Map<THREE.Material,THREE.Material>();
  private enhanced=false;
  private settingsKey='';
- private adaptiveScale=1;
- private adaptiveFrames=0;
- private averageFrame=16.7;
- private lastFrameWall=0;
+ private readonly adaptive=new AdaptiveResolution();
  private shadowClock=0;
  private moon:THREE.DirectionalLight;
  private hemisphere:THREE.HemisphereLight;
@@ -532,7 +529,7 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
  private touchDevice(){return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||(navigator.maxTouchPoints>0&&matchMedia('(pointer: coarse)').matches);}
  resize(settings:Settings){
   const rect=this.canvas.getBoundingClientRect(),vw=rect.width||innerWidth||640,vh=rect.height||innerHeight||400;
-  const profile=renderProfile(settings,vw,vh,this.touchDevice(),this.adaptiveScale),wasEnhanced=this.enhanced;
+  const profile=renderProfile(settings,vw,vh,this.touchDevice(),this.adaptive.scale),wasEnhanced=this.enhanced;
   this.enhanced=profile.enhanced;
   if(this.enhanced&&!this.environment){
    const pmrem=new THREE.PMREMGenerator(this.renderer),room=new RoomEnvironment();
@@ -559,21 +556,17 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   this.viewport={width:vw,height:vh};this.lastResolution=settings.resolution;
   this.settingsKey=`${settings.rendering}-${settings.resolution}-${settings.quality}`;
   this.resetContext=true;
-  if(wasEnhanced!==this.enhanced){this.lastFrameWall=0;this.adaptiveFrames=0;}
+  this.resetTiming();
   for(const l of this.lights)l.visible=settings.quality==='high';
  }
+ resetTiming(){this.adaptive.resetTiming();}
  render(state:GameState,dt:number,settings:Settings){
   // Chapter renderers share this canvas's context. The previous renderer may
   // have deleted bindings after the replacement was constructed.
   if(this.resetContext){this.renderer.resetState();this.resetContext=false;}
   this.renderer.info.reset();
   if(this.settingsKey!==`${settings.rendering}-${settings.resolution}-${settings.quality}`)this.resize(settings);this.clock+=dt;const p=state.player;
-  if(this.enhanced&&settings.resolution==='auto'&&dt>0){
-   const now=performance.now(),interval=now-this.lastFrameWall;this.lastFrameWall=now;
-   if(interval>0&&interval<250){this.averageFrame+=(interval-this.averageFrame)*.04;this.adaptiveFrames++;}
-   if(this.adaptiveFrames>90&&this.averageFrame>30&&this.adaptiveScale>.56){this.adaptiveScale=Math.max(.55,this.adaptiveScale-.12);this.adaptiveFrames=0;this.resize(settings);}
-   else if(this.adaptiveFrames>240&&this.averageFrame<18&&this.adaptiveScale<1){this.adaptiveScale=Math.min(1,this.adaptiveScale+.08);this.adaptiveFrames=0;this.resize(settings);}
-  }
+  if(this.enhanced&&settings.resolution==='auto'&&dt>0&&this.adaptive.update(performance.now()))this.resize(settings);
   const last=this.previousPlayer,travel=last?Math.hypot(p.x-last.x,p.z-last.z):0;
   if(last&&state.time<last.time){this.cameraStride=0;this.cameraMotion=0;this.lastMountPosition=undefined;this.mountHeading=-.7;}
   const actualMove=dt>0&&travel<1.5?travel:0;
@@ -598,9 +591,11 @@ if(gl_Position.w>0.0){vec2 p=gl_Position.xy/gl_Position.w;gl_Position.xy=floor(p
   for(const d of state.doors){const g=this.doorGroups.get(d.id);if(g)g.position.y=d.open*3.4}
   for(const e of state.enemies){
    const rig=this.ensureEnemy(e);
-   updateCreatureRig(rig,{x:e.x,z:e.z,heading:e.heading,speed:e.speed,attack:e.attack,hurt:e.hurt,alive:e.alive,time:state.time,dt});
-   // A shut portal fully hides the next room, so its creatures need no draw calls.
    rig.root.visible=this.sectorVisible(e.z,state)&&Math.hypot(e.x-p.x,e.z-p.z)<65;
+   // Simulation continues out of view. Finish any death pose before skipping it.
+   if(!rig.root.visible&&(e.alive||rig.death>.995))continue;
+   updateCreatureRig(rig,{x:e.x,z:e.z,heading:e.heading,speed:e.speed,attack:e.attack,hurt:e.hurt,alive:e.alive,time:state.time,dt});
+   if(!rig.root.visible)continue;
    rig.root.position.y=this.curbstep(e.x,e.z);
    this.enemySkins.get(e.id)?.update();
   }

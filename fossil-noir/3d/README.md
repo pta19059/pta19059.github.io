@@ -2,7 +2,7 @@
 
 An original eight-chapter retro first-person shooter set in Vesper, 2091. Elias Vane follows Mara Vale's signal from the Neon District through Axiom's laboratories, Blackwater harbour, a moving freight train and the prehistoric breach, before broadcasting the truth from Axiom's tower. The chapter names, order, case files and central story are preserved from Fossil Noir's original 2D campaign.
 
-Play at **https://pta19059.github.io/fossil-noir/3d/**. The original eight-chapter game remains at https://pta19059.github.io/fossil-noir/.
+Play at **https://pta19059.github.io/fossil-noir/3d/**. The 2.5D edition is available at https://pta19059.github.io/fossil-noir/.
 
 ## Development and publication
 
@@ -71,10 +71,19 @@ Four difficulties are selectable before starting: **Rookie, Detective, Nightmare
 | Change weapon | Mouse wheel or 1–6 | Tap GUN |
 | Instinct | Hold Q | Hold FOCUS |
 | Pause | Esc or P | Tap Ⅱ |
+| Field map | M to open or resume | Pause → Field Map |
+
+The field map pauses the mission. The cyan arrow shows your position and direction. Amber diamonds mark the current objective, and red bars mark closed doors. Narrow levels rotate with the arrow to fit the screen. If you have cleared the active enemies but extraction is blocked by reinforcements, the map marks the area to search.
+
+**Continue** loads the last chapter boundary or checkpoint. Starting a new campaign or chapter from the main menu asks before replacing that save. Look for a white diagonal hit marker when a shot lands and an orange one on elimination.
 
 Auto mode detects mobile devices, iPadOS and the primary pointer type, then follows actual touch, keyboard or mouse use. A narrow browser window or touchscreen support alone does not identify a phone. The menu, field manual, interaction hints and touch-control visibility all use the active mode. Choose **Auto**, **PC**, or **Phone / tablet** in Controls or Settings to override detection; the choice is saved. Touch mode never requests mouse capture. Independent pointer ownership allows simultaneous gestures and clears held actions on cancellation, lost capture, blur, pause or mode change. Landscape orientation is recommended.
 
 ## Graphics presentation
+
+The title screen uses the shared `../assets/environment-atlas.png`. Deploy that file with the 3D folder. The browser requests the 3D renderer and Three.js when a mission launches. A paused scene only needs a new frame when its size or presentation changes.
+
+In Enhanced Auto, sustained slow frames lower the internal resolution. At the lowest automatic scale, bloom and shadow maps are disabled. Performance recovery gradually restores detail. Fixed resolutions retain the selected settings.
 
 Enhanced rendering is the default, with adaptive resolution and smooth world scaling. Settings switch immediately between **Enhanced** and **Classic Retro**, with **Adaptive**, **720p**, **1080p**, **640×400** or **320×200** resolution choices. Old saves without a visual-style preference adopt Enhanced/Adaptive once while retaining controls, difficulty and audio settings. Explicit new visual preferences persist. Adaptive resolution responds to frame cost and caps desktop High at 1920×1080; mobile profiles have smaller pixel budgets and omit bloom and dynamic shadows. Fixed HD choices preserve viewport aspect ratio and remain subject to device budgets.
 
@@ -91,6 +100,10 @@ The original soundtrack is a sixteen-bar D-minor industrial/noir composition at 
 Settings include look sensitivity, automatic or explicit control mode, Enhanced or Classic Retro rendering, adaptive or fixed resolution, effects quality, separate master/music/effects volumes and difficulty. Existing saved master-volume preferences are preserved. Checkpoints and settings are browser-local, with defensive handling when storage is unavailable. WebGL2 hardware acceleration is required. Performance depends on the browser and GPU; 60 FPS is a target, not a measured guarantee.
 
 ## Source modules
+
+- `src/interactions.ts` selects the same nearby target for prompts and actual actions.
+- `src/mission.ts` tracks exit conditions and the next objective.
+- `src/field-map.ts` draws a paused view of the current level and objectives.
 
 | Module | Responsibility |
 | --- | --- |
@@ -124,10 +137,8 @@ Three.js is MIT licensed. Dependency versions and licenses are recorded by npm; 
 
 ## Validation
 
-All **125 automated tests** pass, and the production build passes TypeScript and Vite. Tests cover simulation, arsenal, campaign, creatures, destructibles, original audio, device detection, graphics budgets, settings migration, added scenery and skeletal transforms. Every chapter completes on Rookie and Detective using movement, combat, finite ammunition, keycards, switches and exits. A continuous Detective campaign also completes using the production inventory-transfer factory and collects all nine original case files. The deterministic player has perfect aim; simulated completion time is not a human play-time estimate.
+The **134 automated tests** include interaction ranges, objective progress, map geometry and markers, hit feedback, and adaptive resolution. The production build runs TypeScript checks before Vite. Tests cover simulation, arsenal, campaign, creatures, destructibles, original audio, device detection, graphics budgets, settings migration, added scenery and skeletal transforms. Every chapter completes on Rookie and Detective using movement, combat, finite ammunition, keycards, switches and exits. A continuous Detective campaign also completes using the production inventory-transfer factory and collects all nine original case files. The deterministic player has perfect aim; simulated completion time is not a human play-time estimate.
 
-The rendering update passes **80 integrated Chromium browser checks** across the real game UI and a renderer/simulation harness: all eight maps, all six modeled weapons and their firing/reload/switch poses, actual creature skeletal motion, Enhanced/Retro filtering, adaptive/fixed resolutions, mobile budgets, resizing, Pointer Lock, walking, firing, reloading, preference persistence and old-settings migration. Separate refreshed captures verify the final Enhanced presentation. Focused unique-resource audits check world, weapon, shadow, environment and postprocessing disposal, while species checks cover raptors, soldiers, mutants, brutes and the rideable dinosaur.
+To check the compiled build, start the first chapter. Walk forward to collect the revolver, then press E or tap Use as soon as the door prompt appears. Check that the door opens, the pickup card leaves the crosshair clear and the ammo counts stay visible. Open the field map, resume and pause again. Return to the menu, cancel a replacement and reload to verify Continue. Repeat with touch controls in landscape and portrait.
 
-The unmodified compiled Pages page is also checked on desktop and emulated phones in landscape and portrait. Actual keyboard/mouse and native CDP touch events cover walking to a weapon, its acquisition card, firing, reloading, opening the office door and pause/resume. A hybrid desktop/touch regression verifies that releasing Pointer Lock after touch cannot let an incidental mouse hover hide the touch controls. Production settings checks cover the graphics choices, saved preferences, migration and chapter transitions. Requests load compiled local JS/CSS under `/fossil-noir/3d/` without TypeScript source imports.
-
-Rendered checks use Chromium with software WebGL2 and controlled fixtures; they are separate from simulated campaign completion. No physical-phone or typical-hardware FPS benchmark, Firefox/Edge run or timed human campaign playthrough is claimed. The visual target is the detailed classic late-1990s presentation shown in the reference, rendered with Three.js in the browser rather than Unreal Engine.
+The browser checks for this update used Chromium with software WebGL and emulated touch. Campaign completion is tested in the simulation. The earlier graphics release also recorded 80 browser checks of maps, models, effects and settings. Physical device frame rates depend on the GPU and browser.

@@ -1,3 +1,5 @@
+import { missionObjective, threatsRemaining } from './mission';
+import { interactionAt, inRidingArea } from './interactions';
 import type {Destructible, Difficulty, Door, Effect, Enemy, EnemyDef, GameState, InputFrame, LevelData, PickupReceipt, Player, Vec2, WeaponId} from './types';
 
 import {DIFFICULTIES, WEAPON_IDS, WEAPONS} from './arsenal';
@@ -113,7 +115,7 @@ export class Simulation {
       this.attackWindups.clear();this.bossTargets.clear();this.reloading=null;this.jumpHeld=false;
       this.secretDoors=new Set(this.checkpointSecrets);this.hazardTime=0;this.emptyClick=0;
       for(const e of this.state.enemies){e.path=[];e.pathTime=0;e.cooldown=1.1;e.speed=0;e.vx=0;e.vz=0;e.attack=0;}
-      this.message(`CHECKPOINT RESTORED — ${this.level.objective??'keycard secured. Enter the restricted laboratory.'}`,4);
+      this.message('CHECKPOINT RESTORED',2);
     }else{this.checkpointState=null;this.checkpointSecrets=[];this.resetState(this.state.difficulty);}
   }
 
@@ -190,7 +192,7 @@ export class Simulation {
     const speed=p.mounted?8.0:p.crouching?2.3:input.sprint?6.4:4.4;
     const dx=(-Math.sin(p.yaw)*forward+Math.cos(p.yaw)*strafe)*speed*dt/n;
     const dz=(-Math.cos(p.yaw)*forward-Math.sin(p.yaw)*strafe)*speed*dt/n;
-    if(p.mounted&&!this.insideMountBounds(p.x+dx,p.z+dz))this.message('Your strider stays in this area. Press E to dismount.',2);
+    if(p.mounted&&!this.insideMountBounds(p.x+dx,p.z+dz))this.message('Riding limit reached. Dismount to proceed.',2);
     const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.14)),radius=p.mounted?.53:.32;
     for(let i=0;i<steps;i++){
       if(this.canOccupy(p.x+dx/steps,p.z,radius))p.x+=dx/steps;
@@ -384,13 +386,13 @@ export class Simulation {
   private damageEnemy(e:Enemy,damage:number):void {
     if(!e.alive)return;
     e.health-=damage;e.hurt=1;e.alert=true;
-    if(e.health>0)return;
+    if(e.health>0){this.state.events.push({type:'hit'});return;}
     e.health=0;e.alive=false;e.path=[];e.speed=0;e.vx=0;e.vz=0;e.attack=0;this.attackWindups.delete(e.id);this.bossTargets.delete(e.id);this.state.kills++;
     this.state.events.push({type:'kill'});this.effect('blood',e.x,e.z,.7,.5);
     // Supplies remain physically in the level until the detective reaches them.
     if(e.kind==='soldier'&&!this.state.pickups.some(item=>item.id===`drop-${e.id}`))this.state.pickups.push({id:`drop-${e.id}`,kind:'ammo',ammoFor:'machinegun',amount:20,label:'Soldier ammunition',x:e.x,z:e.z,collected:false});
-    if(e.boss)this.message(`${e.label??e.boss.toUpperCase()} NEUTRALIZED — ${this.level.objective??'find the extraction route.'}`,3);
-    else if(e.kind==='brute')this.message('Containment beast neutralized. Restore the exit power.',3);
+    if(e.boss)this.message(`${e.label??e.boss.toUpperCase()} NEUTRALIZED`,2);
+    else if(e.kind==='brute')this.message('Containment beast neutralized.',3);
   }
 
   private damageDestructible(prop:Destructible,damage:number):void {
@@ -460,25 +462,24 @@ export class Simulation {
   interact():void {
     const s=this.state,p=s.player;
     if(s.status!=='playing')return;
-    if(p.mounted){
+    const action=interactionAt(this.level,s);
+    if(action?.kind==='dismount'){
       const options=[{x:p.x+Math.cos(p.yaw)*1.1,z:p.z-Math.sin(p.yaw)*1.1},{x:p.x-Math.cos(p.yaw)*1.1,z:p.z+Math.sin(p.yaw)*1.1},{x:p.x,z:p.z+1.2}];
       const spot=options.find(v=>this.clearAt(v.x,v.z,.32,0,1.8));
       if(!spot){this.message('No room to dismount. Move into the street.',2);return;}
       p.mounted=false;p.x=spot.x;p.z=spot.z;p.y=0;p.vy=0;s.events.push({type:'mount'});this.message('Dismounted. Your strider will wait here.',2);return;
     }
-    if(dist(p,this.level.switch)<2.5){
-      if(!s.powered){s.powered=true;s.events.push({type:'door'});this.message(`${(this.level.exitLabel??'EXIT').toUpperCase()} POWER RESTORED — ${this.level.objective??'eliminate the laboratory threats and reach the lift.'}`,4);}
+    if(action?.kind==='power'){
+      if(!s.powered){s.powered=true;s.events.push({type:'door'});this.message('POWER RESTORED',2);}
       else this.message('Power online. The exit is ready once the area is clear.',2);
       return;
     }
-    if(dist(p,s.mount)<2.6&&this.insideMountBounds(p.x,p.z)){
+    if(action?.kind==='ride'){
       p.mounted=true;p.crouching=false;s.mount.x=p.x;s.mount.z=p.z;s.events.push({type:'mount'});
-      this.message('STRIDER MOUNTED — faster movement. Fire to bite; E to dismount.',4);return;
+      this.message('STRIDER MOUNTED — Fire to bite.',4);return;
     }
-    const nearby=s.doors.filter(d=>dist(p,d)<2.9).sort((a,b)=>dist(a,p)-dist(b,p));
-    if(nearby.length){
-      const d=nearby[0];
-      if(p.mounted&&d.id==='facility'){this.message('Dismount before entering the research facility.',2);return;}
+    if(action?.kind==='door'){
+      const d=action.door;
       if(d.locked&&!p.keycard){this.message('RESTRICTED — find the security keycard in the guard room.',3);return;}
       if(d.id==='elevator'||d.id==='exit'){
         if(!s.powered){this.message('EXIT OFFLINE — restore power at the control switch.',3);return;}
@@ -490,9 +491,9 @@ export class Simulation {
       else this.message(`${d.label}: ${d.target?'opening':'closing'}.`,1.6);
       return;
     }
-    if(dist(p,this.level.exit)<3){this.checkExit();if(!s.powered)this.message('Restore elevator power first.',2);return;}
+    if(action?.kind==='exit'){this.checkExit();if(!s.powered)this.message('Restore elevator power first.',2);return;}
     this.collectPickups();
-    this.message(this.level.objective??(p.keycard?'Find the laboratory power switch, then clear the lift route.':'Search the security wing for a keycard.'),2);
+    this.message(missionObjective(this.level,s).text,2);
   }
 
   private addReserve(id:WeaponId,amount:number):number {
@@ -515,32 +516,29 @@ export class Simulation {
           const added=p.reserve[id]-before;
           receipt={pickupId:item.id,kind:'weapon',weapon:id,loaded:p.ammo[id],ammunition:added>0?[{weapon:id,added}]:[]};
           p.weapon=id;p.reload=0;this.reloading=null;p.cooldown=.15;p.recoil=.2;
-          this.message(`${WEAPONS[id].name.toUpperCase()} ACQUIRED — ${p.ammo[id]} loaded.`,2.5);
+
         }else{
           const added=this.addReserve(id,item.amount??WEAPONS[id].ammoPickup);if(added===0)continue;
           receipt={pickupId:item.id,kind:'ammo',weapon:id,ammunition:[{weapon:id,added}]};
-          this.message(`${WEAPONS[id].name.toUpperCase()} AMMO +${added}`,1.6);
         }
-      }else if(item.kind==='health'){p.health=Math.min(100,p.health+38);this.message('MEDKIT +38 HEALTH',1.6);}
-      else if(item.kind==='armor'){p.armor=Math.min(100,p.armor+55);this.message('BODY ARMOR +55',1.6);}
+      }else if(item.kind==='health'){const before=p.health;p.health=Math.min(100,before+38);this.message(`MEDKIT +${Math.ceil(p.health)-Math.ceil(before)} HEALTH`,1.6);}
+      else if(item.kind==='armor'){const before=p.armor;p.armor=Math.min(100,before+55);this.message(`BODY ARMOR +${Math.ceil(p.armor)-Math.ceil(before)}`,1.6);}
       else if(item.kind==='ammo'){
         if(item.ammoFor){
           const added=this.addReserve(item.ammoFor,item.amount??WEAPONS[item.ammoFor].ammoPickup);if(added===0)continue;
           receipt={pickupId:item.id,kind:'ammo',weapon:item.ammoFor,ammunition:[{weapon:item.ammoFor,added}]};
-          this.message(`${WEAPONS[item.ammoFor].name.toUpperCase()} AMMO +${added}`,1.6);
         }else{
           const counts:Record<WeaponId,number>={revolver:24,shotgun:16,plasma:45,machinegun:80,railgun:8,arc:12};
           const ammunition:PickupReceipt['ammunition']=[];
           for(const id of IDS){const added=this.addReserve(id,item.amount??counts[id]);if(added>0)ammunition.push({weapon:id,added});}
           if(ammunition.length===0)continue;
           receipt={pickupId:item.id,kind:'cache',ammunition};
-          this.message('AMMUNITION CACHE — supplies replenished.',2);
         }
       }else if(item.kind==='evidence'){
         p.evidence++;this.message(item.label?`CASE FILE RECOVERED — ${item.label}`:'EVIDENCE RECOVERED — AXIOM / LAZARUS: Mara Vale warned us. Human trials authorized.',3.5);
       }else if(item.kind==='keycard'){
         p.keycard=true;s.checkpoint=true;checkpointCollected=true;
-        this.message(`SECURITY KEYCARD ACQUIRED — CHECKPOINT SAVED. ${this.level.objective??'Unlock the laboratory.'}`,4);
+        this.message('SECURITY KEYCARD ACQUIRED · CHECKPOINT',3);
       }
       item.collected=true;s.events.push(receipt?{type:'pickup',pickup:receipt}:{type:'pickup'});
     }
@@ -552,8 +550,7 @@ export class Simulation {
   }
 
   private insideMountBounds(x:number,z:number):boolean {
-    const bounds=this.level.mountBounds??{minX:this.level.bounds.minX,maxX:this.level.bounds.maxX,minZ:-19.1,maxZ:3.2};
-    return x>=bounds.minX&&x<=bounds.maxX&&z>=bounds.minZ&&z<=bounds.maxZ;
+    return inRidingArea(this.level,x,z);
   }
 
   private triggerWaves():void {
@@ -566,14 +563,7 @@ export class Simulation {
   }
 
   private finalThreats():number {
-    if(this.level.requiredKills){
-      let threats=0;
-      for(const id of this.level.requiredKills)if(!this.state.enemies.some(e=>e.id===id&&!e.alive))threats++;
-      const required=new Set(this.level.requiredKills);
-      for(const e of this.state.enemies)if(e.alive&&!required.has(e.id)&&!(this.level.enemies.some(def=>def.id===e.id)))threats++;
-      return threats;
-    }
-    return this.state.enemies.filter(e=>e.alive&&(this.level.enemies.find(def=>def.id===e.id)?.z??e.z)<-32).length;
+    return threatsRemaining(this.level, this.state);
   }
 
   private checkExit():void {

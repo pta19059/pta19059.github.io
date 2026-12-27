@@ -1,3 +1,6 @@
+import { fieldMap } from './field-map';
+import { missionObjective } from './mission';
+import { interactionAt } from './interactions';
 import type { Difficulty, GameEvent, GameState, LevelData, Settings, WeaponId } from './types';
 import { CAMPAIGN, CASE_FILES } from './campaign';
 import { AMMO_TYPES, WEAPONS, WEAPON_IDS } from './arsenal';
@@ -29,7 +32,10 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ '&'
 export class UI {
   settings: Settings;
   private screen: Screen = 'menu';
-  private panel: 'main' | 'controls' | 'settings' | 'chapters' | 'files' = 'main';
+  private panel: 'main' | 'controls' | 'settings' | 'chapters' | 'files' | 'map' | 'replace' = 'main';
+  private pendingChapter: number | null = null;
+  private impactTime = 0;
+  private crosshair = document.querySelector<HTMLElement>('#crosshair')!;
   private state?: GameState;
   private level: LevelData = CAMPAIGN[0];
   private selectedChapter = 0;
@@ -41,6 +47,9 @@ export class UI {
 
   constructor(private callbacks: Callbacks, private controls = new Controls()) {
     this.settings = this.loadSettings();
+    // Shared with the side-scrolling edition. Keep the 3 MB atlas out of the bundle.
+    const art = new URL('../assets/environment-atlas.png', document.baseURI);
+    this.overlay.style.setProperty('--case-atlas', `url("${art.href}")`);
     this.controls.setPreference(this.settings.controls);
     this.notices.setCompact(this.controls.mode === 'touch');
     this.controls.subscribe(() => {
@@ -51,10 +60,19 @@ export class UI {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');
       if (!button || button.disabled) return;
       switch (button.dataset.action) {
-        case 'start': callbacks.start(false); break;
+        case 'start':
+        case 'launch-chapter':
+          this.pendingChapter = button.dataset.action === 'start' ? null : this.selectedChapter;
+          if (this.screen === 'menu' && this.savedChapter !== null) {
+            this.panel = 'replace'; this.render(); break;
+          }
+          this.launch(); break;
+        case 'replace': this.launch(); break;
+        case 'cancel-launch':
+          this.panel = this.pendingChapter === null ? 'main' : 'chapters'; this.render(); break;
+        case 'map': this.panel = 'map'; this.render(); break;
         case 'continue': callbacks.start(true); break;
         case 'next': callbacks.next(); break;
-        case 'launch-chapter': callbacks.chapter(this.selectedChapter); break;
         case 'select-chapter': this.selectedChapter = Number(button.dataset.chapter); this.render(); break;
         case 'resume': callbacks.resume(); break;
         case 'retry': callbacks.restart(false); break;
@@ -92,6 +110,13 @@ export class UI {
       }
     });
     document.addEventListener('keydown', (event) => {
+      if (event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
+      if (event.code === 'KeyM' && (this.screen === 'playing' || (this.screen === 'pause' && ['map', 'main'].includes(this.panel)))) {
+        event.preventDefault();
+        if (this.panel === 'map') { callbacks.resume(); return; }
+        if (this.screen === 'playing') callbacks.pause();
+        this.panel = 'map'; this.render(); return;
+      }
       if (this.screen !== 'playing' && event.code === 'Escape') {
         event.preventDefault();
         if (this.panel !== 'main') { this.panel = 'main'; this.render(); }
@@ -105,6 +130,16 @@ export class UI {
     pause.addEventListener('click', () => callbacks.pause());
     document.querySelector('#game')!.appendChild(pause);
     this.show('menu');
+  }
+
+  private launch(): void {
+    if (this.pendingChapter === null) this.callbacks.start(false);
+    else this.callbacks.chapter(this.pendingChapter);
+  }
+
+  loading(level: LevelData): void {
+    this.overlay.hidden = false;
+    this.overlay.innerHTML = `<div class="loading-case" role="status"><small>CASE 091 / CHAPTER ${String((level.chapterId ?? 0) + 1).padStart(2, '0')}</small><strong>${escapeHtml(level.title ?? 'VESPER')}</strong><span>LOADING DISTRICT…</span></div>`;
   }
 
   setLevel(level: LevelData): void {
@@ -125,9 +160,23 @@ export class UI {
 
   setEvidence(ids: string[]): void { this.knownEvidence = ids.filter((id) => Object.hasOwn(CASE_FILES, id)); }
 
-  handleEvents(events: GameEvent[], state: GameState): void { this.notices.handle(events, state.player.owned); }
-  tick(dt: number): void { this.notices.tick(dt); }
-  clearPickups(): void { this.notices.clear(); }
+  handleEvents(events: GameEvent[], state: GameState): void {
+    this.notices.handle(events, state.player.owned);
+    const kill = events.some(e => e.type === 'kill');
+    if (kill || events.some(e => e.type === 'hit')) {
+      this.crosshair.dataset.impact = kill ? 'kill' : 'hit';
+      this.impactTime = kill ? .25 : .16;
+    }
+  }
+  tick(dt: number): void {
+    this.notices.tick(dt);
+    if (this.impactTime > 0 && (this.impactTime -= dt) <= 0) delete this.crosshair.dataset.impact;
+  }
+  clearPickups(): void {
+    this.notices.clear();
+    delete this.crosshair.dataset.impact;
+    this.impactTime = 0;
+  }
 
   show(screen: Screen): void {
     this.screen = screen;
@@ -160,34 +209,41 @@ export class UI {
     }
     const key = document.querySelector<HTMLElement>('#hud-key')!;
     key.classList.toggle('acquired', player.keycard);
-    key.querySelector('b')!.textContent = player.keycard ? '■' : '—';
+    const keyIcon = key.querySelector('b')!;
+    const icon = player.keycard ? '■' : '—';
+    if (keyIcon.textContent !== icon) keyIcon.textContent = icon;
     document.querySelector<HTMLElement>('#health-bar')!.style.width = `${Math.max(0, Math.min(100, player.health))}%`;
     document.querySelector<HTMLElement>('#armor-bar')!.style.width = `${Math.max(0, Math.min(100, player.armor))}%`;
     document.querySelector<HTMLElement>('.health-stat')!.classList.toggle('critical', player.health <= 25);
     document.querySelector<HTMLElement>('#game')!.style.setProperty('--hurt', String(Math.min(0.68, player.hurt * 0.7)));
-    const required = this.level.requiredKills ?? [];
-    const remaining = required.filter((id) => !state.enemies.some((enemy) => enemy.id === id && !enemy.alive)).length;
-    const evidenceLeft = Math.max(0, (this.level.requiredEvidence ?? 0) - player.evidence);
-    const hasKey = this.level.pickups.some((item) => item.kind === 'keycard');
-    const objective = !player.owned.length ? 'FIND A WEAPON · WALK OVER THE PICKUP' : this.level.safe ? this.level.objective ?? 'FOLLOW THE CASE FILE' : hasKey && !player.keycard ? 'FIND THE SECURITY KEYCARD' : !state.powered ? this.level.objective ?? 'RESTORE EXIT POWER' : remaining ? `NEUTRALIZE ${remaining} PRIORITY HOSTILE${remaining === 1 ? '' : 'S'}` : evidenceLeft ? `RECOVER ${evidenceLeft} EVIDENCE FILE${evidenceLeft === 1 ? '' : 'S'}` : `REACH ${this.level.exitLabel ?? 'THE EXIT'}`;
-    this.write('objective', objective.toUpperCase());
-    this.write('message', state.messageTime > 0 ? state.message : '');
+    const { text, remaining, evidenceLeft } = missionObjective(this.level, state);
+    this.write('objective', text);
+    // Keep dialogue in the briefing. Recovery cards already carry weapon and ammo details.
+    this.write('message', state.messageTime > 0 && state.message !== this.level.intro && state.message !== text ? state.message : '');
     let hint = '';
     const use = this.controls.mode === 'touch' ? 'TAP USE' : 'E';
-    const nearDoor = state.doors.find((door) => Math.hypot(door.x - player.x, door.z - player.z) < 3.2);
+    const action = interactionAt(this.level, state);
     const nearPickup = state.pickups.filter((item) => !item.collected && Math.hypot(item.x - player.x, item.z - player.z) < 2.6).sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))[0];
-    if (player.mounted) hint = `${use} · DISMOUNT STRIDER`;
-    else if (Math.hypot(state.mount.x - player.x, state.mount.z - player.z) < 2.8) hint = `${use} · RIDE STRIDER`;
-    else if (!state.powered && Math.hypot(this.level.switch.x - player.x, this.level.switch.z - player.z) < 2.5) hint = `${use} · ACTIVATE POWER / TRANSMITTER`;
-    else if (Math.hypot(this.level.exit.x - player.x, this.level.exit.z - player.z) < 3) hint = !state.powered ? 'ACTIVATE THE SWITCH FIRST' : remaining ? 'PRIORITY HOSTILES REMAIN' : evidenceLeft ? 'RECOVER THE REQUIRED EVIDENCE' : `ENTER ${this.level.exitLabel ?? 'THE EXIT'}`;
-    else if (nearDoor) hint = nearDoor.locked && !player.keycard ? 'SECURITY KEYCARD REQUIRED' : `${use} · ${nearDoor.target > 0 ? 'CLOSE' : 'OPEN'} ${nearDoor.label.toUpperCase()}`;
-    else if (nearPickup) {
+    if (action?.kind === 'dismount') hint = `${use} · DISMOUNT STRIDER`;
+    else if (action?.kind === 'ride') hint = `${use} · RIDE STRIDER`;
+    else if (action?.kind === 'power' && !state.powered) hint = `${use} · ACTIVATE POWER / TRANSMITTER`;
+    else if (action?.kind === 'exit') hint = !state.powered ? 'ACTIVATE THE SWITCH FIRST' : remaining ? 'PRIORITY HOSTILES REMAIN' : evidenceLeft ? 'RECOVER THE REQUIRED EVIDENCE' : `ENTER ${this.level.exitLabel ?? 'THE EXIT'}`;
+    else if (action?.kind === 'door') {
+      const nearDoor = action.door;
+      const isExit = nearDoor.id === 'elevator' || nearDoor.id === 'exit';
+      hint = isExit && !state.powered ? 'ACTIVATE THE SWITCH FIRST' : isExit && remaining ? 'PRIORITY HOSTILES REMAIN' : isExit && evidenceLeft ? 'RECOVER THE REQUIRED EVIDENCE' : nearDoor.locked && !player.keycard ? 'SECURITY KEYCARD REQUIRED' : `${use} · ${nearDoor.target > 0 ? 'CLOSE' : 'OPEN'} ${nearDoor.label.toUpperCase()}`;
+    } else if (nearPickup) {
       const weapon = WEAPON_IDS.includes(nearPickup.kind as WeaponId) ? nearPickup.kind as WeaponId : undefined;
       const name = weapon ? WEAPONS[weapon].name : nearPickup.kind === 'ammo' ? nearPickup.ammoFor ? `${AMMO_TYPES[nearPickup.ammoFor].name} · FOR ${WEAPONS[nearPickup.ammoFor].name}` : 'MIXED AMMUNITION CRATE' : nearPickup.label ?? nearPickup.kind;
-      hint = `MOVE OVER · ${name.toUpperCase()}`;
+      if (!player.owned.length && nearPickup.kind === 'revolver') {
+        hint = this.controls.mode === 'touch' ? 'PUSH THE LEFT STICK FORWARD' : 'W · MOVE FORWARD';
+      } else if (nearPickup.kind === 'health' && player.health >= 100) hint = 'HEALTH FULL';
+      else if (nearPickup.kind === 'armor' && player.armor >= 100) hint = 'ARMOR FULL';
+      else if (nearPickup.kind === 'ammo' && (nearPickup.ammoFor ? [nearPickup.ammoFor] : WEAPON_IDS).every(id => player.reserve[id] >= WEAPONS[id].reserveCap)) hint = 'RESERVE FULL';
+      else hint = `MOVE OVER · ${name.toUpperCase()}`;
     }
     this.write('interaction', hint);
-    document.querySelector('#crosshair')!.classList.toggle('firing', player.recoil > 0.1);
+    this.crosshair.classList.toggle('firing', player.recoil > 0.1);
     const arsenal = WEAPON_IDS.map((id, index) => {
       const owned = player.owned.includes(id);
       const short = id === 'machinegun' ? 'HMG' : id === 'revolver' ? 'REV' : id === 'shotgun' ? 'SHOT' : id === 'plasma' ? 'PLAS' : id === 'railgun' ? 'RAIL' : 'ARC';
@@ -196,9 +252,16 @@ export class UI {
     if (this.cached.get('arsenal') !== arsenal) { this.cached.set('arsenal', arsenal); document.querySelector('#arsenal')!.innerHTML = arsenal; }
   }
 
-  setError(message: string): void {
+  setError(message: string, linkClassic = false): void {
     const error = document.querySelector<HTMLElement>('#error')!;
     error.textContent = message;
+    if (linkClassic) {
+      const link = document.createElement('a');
+      link.href = '../';
+      link.textContent = 'play the 2.5D edition';
+      link.style.color = 'inherit';
+      error.append(' ', link, '.');
+    }
     error.hidden = !message;
   }
 
@@ -226,10 +289,10 @@ export class UI {
   private controlManual(): string {
     const rows = this.controls.mode === 'touch' ? [
       ['MOVE', 'LEFT JOYSTICK'], ['RUN', 'FULL STICK / HOLD RUN'], ['AIM', 'DRAG THE RIGHT SIDE'], ['FIRE + AIM', 'HOLD & DRAG FIRE'],
-      ['JUMP / CROUCH', 'JUMP / HOLD CROUCH'], ['INTERACT / RIDE', 'TAP USE'], ['RELOAD', 'TAP RELOAD'], ['CHANGE WEAPON', 'TAP GUN'], ['BULLET TIME', 'HOLD FOCUS'], ['PAUSE', 'TAP Ⅱ'],
+      ['JUMP / CROUCH', 'JUMP / HOLD CROUCH'], ['INTERACT / RIDE', 'TAP USE'], ['RELOAD', 'TAP RELOAD'], ['CHANGE WEAPON', 'TAP GUN'], ['BULLET TIME', 'HOLD FOCUS'], ['PAUSE', 'TAP Ⅱ'], ['FIELD MAP', 'PAUSE → FIELD MAP'],
     ] : [
       ['MOVE', 'W A S D'], ['RUN', 'HOLD SHIFT'], ['AIM / FIRE', 'MOUSE / LEFT CLICK'], ['JUMP', 'SPACE'], ['CROUCH', 'CTRL / C'],
-      ['INTERACT / RIDE', 'E'], ['RELOAD', 'R'], ['CHANGE WEAPON', '1–6 / MOUSE WHEEL'], ['BULLET TIME', 'HOLD Q'], ['PAUSE', 'ESC / P'],
+      ['INTERACT / RIDE', 'E'], ['RELOAD', 'R'], ['CHANGE WEAPON', '1–6 / MOUSE WHEEL'], ['BULLET TIME', 'HOLD Q'], ['PAUSE', 'ESC / P'], ['FIELD MAP', 'M'],
     ];
     return rows.map(([name, keys]) => `<span>${name}</span><kbd>${keys}</kbd>`).join('');
   }
@@ -262,9 +325,30 @@ export class UI {
     const main = this.panel === 'main';
     const isMenu = this.screen === 'menu';
     const chapter = this.level.chapterId ?? 0;
+    const backdrop = this.panel === 'chapters' ? this.selectedChapter : this.savedChapter ?? 0;
+    this.overlay.style.setProperty('--case-position', `${backdrop % 2 * 100}% ${Math.floor(backdrop / 2) * 100 / 3}%`);
     let content = '';
     let title = '';
-    if (this.panel === 'controls') {
+    if (this.panel === 'map' && this.state) {
+      const task = missionObjective(this.level, this.state);
+      const legend = task.goal === 'combat' ? 'Hostiles / search area' : task.goal === 'files' ? 'Case files' : 'Objective';
+      this.overlay.innerHTML = `<section class="field-map">
+        <div class="map-chart">${fieldMap(this.level, this.state)}</div>
+        <div class="map-notes">
+          <small>CHAPTER ${String(chapter + 1).padStart(2, '0')} / FIELD MAP</small>
+          <h2>${escapeHtml(this.level.title ?? 'VESPER')}</h2>
+          <strong>${escapeHtml(task.text)}</strong>
+          <div class="map-key"><span>▲ <b>You</b></span><span>◆ <b>${legend}</b></span><span>━ <b>Closed door</b></span></div>
+          <button data-action="resume" class="menu-button primary">▶ RESUME${this.controls.mode === 'touch' ? '' : ' · M'}</button>
+          <button data-action="back" class="menu-button">← PAUSE MENU</button>
+        </div></section>`;
+      this.overlay.querySelector<HTMLButtonElement>('[data-action=resume]')?.focus({ preventScroll: true });
+      return;
+    }
+    if (this.panel === 'replace') {
+      title = 'REPLACE CHECKPOINT?';
+      content = `<p class="pause-quote">Starting ${this.pendingChapter === null ? 'a new campaign' : escapeHtml(CAMPAIGN[this.pendingChapter].title ?? 'this chapter')} replaces your Chapter ${(this.savedChapter ?? 0) + 1} save on this device.</p><button class="menu-button primary" data-action="cancel-launch">← KEEP MY SAVE</button><button class="menu-button" data-action="replace">REPLACE AND START</button>`;
+    } else if (this.panel === 'controls') {
       title = 'FIELD MANUAL';
       content = `${this.controlChoice()}<div id="control-manual" class="controls-grid">${this.controlManual()}</div><p id="control-tip" class="field-note">${this.controlTip()}</p><p class="field-note">Walk over supplies to collect them. Each weapon has its own ammunition. The recovery card shows the ammo type, compatible weapon and the exact reserve added. Supplies can be stored before finding their weapon; reload from its reserve.</p><p class="field-note">Shoot fuel canisters for explosions; glass shatters. The Rail Rifle delivers precise heavy hits; the Arc Disruptor chains energy between nearby enemies. Explore secret doors for rare weapons. Pause to read recovered case files.</p><button data-action="back" class="menu-button">← BACK</button>`;
     } else if (this.panel === 'settings') {
@@ -278,10 +362,13 @@ export class UI {
       const ids = [...new Set([...this.knownEvidence, ...(this.state?.pickups.filter((item) => item.collected && item.evidenceId).map((item) => item.evidenceId!) ?? [])])];
       content = `<div class="evidence-files">${ids.length ? ids.map((id) => CASE_FILES[id] ? `<article><h3>${escapeHtml(CASE_FILES[id].title)}</h3><small>${escapeHtml(CASE_FILES[id].source)}</small><p>${escapeHtml(CASE_FILES[id].body)}</p></article>` : '').join('') : '<p class="field-note">No files recovered yet. Look for glowing evidence terminals and walk over them.</p>'}</div><button data-action="back" class="menu-button">← BACK</button>`;
     } else if (isMenu) {
-      content = `${this.controlStatus()}<button data-action="start" class="menu-button primary"><span>▶</span> START CAMPAIGN</button><button data-action="continue" class="menu-button" ${this.savedChapter === null ? 'disabled' : ''}>CONTINUE ${this.savedChapter === null ? 'CAMPAIGN' : `CHAPTER ${String(this.savedChapter + 1).padStart(2, '0')}`}</button><button data-action="chapters" class="menu-button">CHAPTER SELECT · ${CAMPAIGN.length} CHAPTERS</button>${this.difficultyControl()}<button data-action="controls" class="menu-button">CONTROLS</button><button data-action="settings" class="menu-button">SETTINGS</button><a class="original-link" href="../">↗ PLAY THE ORIGINAL 2D GAME</a>`;
+      const launch = this.savedChapter === null
+        ? '<button data-action="start" class="menu-button primary"><span>▶</span> START CAMPAIGN</button>'
+        : `<button data-action="continue" class="menu-button primary"><span>▶</span> CONTINUE CHAPTER ${String(this.savedChapter + 1).padStart(2, '0')}</button><button data-action="start" class="menu-button">NEW CAMPAIGN</button>`;
+      content = `${this.controlStatus()}${launch}<button data-action="chapters" class="menu-button">CHAPTER SELECT · ${CAMPAIGN.length} CHAPTERS</button>${this.difficultyControl()}<button data-action="controls" class="menu-button">CONTROLS</button><button data-action="settings" class="menu-button">SETTINGS</button><a class="original-link" href="../">↗ PLAY THE 2.5D EDITION</a>`;
     } else if (this.screen === 'pause') {
       title = 'MISSION PAUSED';
-      content = `<p class="pause-quote">CHAPTER ${String(chapter + 1).padStart(2, '0')} · ${escapeHtml(this.level.title ?? '')}<br>${this.state ? DIFFICULTY_LABELS[this.state.difficulty].name : ''} · Your run keeps its chosen difficulty.</p><button data-action="resume" class="menu-button primary">▶ RESUME MISSION</button>${checkpoint ? '<button data-action="checkpoint" class="menu-button">RESTART CHECKPOINT</button>' : ''}<button data-action="retry" class="menu-button">RESTART CHAPTER</button><button data-action="files" class="menu-button">READ CASE FILES</button><button data-action="controls" class="menu-button">CONTROLS</button><button data-action="settings" class="menu-button">SETTINGS</button><button data-action="menu" class="menu-button">MAIN MENU</button>`;
+      content = `<p class="pause-quote">CHAPTER ${String(chapter + 1).padStart(2, '0')} · ${escapeHtml(this.level.title ?? '')}<br>${this.state ? DIFFICULTY_LABELS[this.state.difficulty].name : ''} · Your run keeps its chosen difficulty.</p><button data-action="resume" class="menu-button primary">▶ RESUME MISSION</button><button data-action="map" class="menu-button">FIELD MAP${this.controls.mode === 'touch' ? '' : ' · M'}</button>${checkpoint ? '<button data-action="checkpoint" class="menu-button">RESTART CHECKPOINT</button>' : ''}<button data-action="retry" class="menu-button">RESTART CHAPTER</button><button data-action="files" class="menu-button">READ CASE FILES</button><button data-action="controls" class="menu-button">CONTROLS</button><button data-action="settings" class="menu-button">SETTINGS</button><button data-action="menu" class="menu-button">MAIN MENU</button>`;
     } else if (this.screen === 'dead') {
       title = 'CASE CLOSED';
       content = `<p class="pause-quote">“The city finally got its pound of flesh.”</p><div class="result-line"><span>HOSTILES NEUTRALIZED</span><b>${this.state?.kills ?? 0}</b></div>${checkpoint ? '<button data-action="checkpoint" class="menu-button primary">▶ RETRY CHECKPOINT</button>' : ''}<button data-action="retry" class="menu-button ${checkpoint ? '' : 'primary'}">RESTART CHAPTER</button><button data-action="menu" class="menu-button">MAIN MENU</button>`;
@@ -292,7 +379,8 @@ export class UI {
       content = `<p class="pause-quote">${escapeHtml(this.level.completionMessage ?? 'The trail continues.')}</p>${final ? '<p class="ending-copy">CASE 091 CLOSED. The Lazarus evidence is on every screen in Vesper. Mara is alive. Axiom can no longer bury the truth.</p>' : `<p class="next-chapter">NEXT / ${String(chapter + 2).padStart(2, '0')} · ${escapeHtml(CAMPAIGN[chapter + 1].title ?? '')}</p>`}<div class="results"><div class="result-line"><span>CHAPTER TIME</span><b>${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}</b></div><div class="result-line"><span>HOSTILES NEUTRALIZED</span><b>${this.state?.kills ?? 0} / ${this.state?.enemies.length ?? 0}</b></div><div class="result-line"><span>SECRETS DISCOVERED</span><b>${this.state?.secrets ?? 0}</b></div><div class="result-line"><span>EVIDENCE RECOVERED</span><b>${this.state?.player.evidence ?? 0}</b></div></div>${final ? '<button data-action="start" class="menu-button primary">▶ NEW CAMPAIGN</button>' : '<button data-action="next" class="menu-button primary">▶ NEXT CHAPTER</button>'}<button data-action="files" class="menu-button">READ CASE FILES</button><button data-action="retry" class="menu-button">REPLAY CHAPTER</button><button data-action="menu" class="menu-button">MAIN MENU</button>`;
     }
     this.overlay.innerHTML = `<div class="menu-scroll"><div class="menu-topline"><span>PRIVATE INVESTIGATION / CASE 091</span><span>VESPER CITY · 2091</span></div><div class="menu-columns ${isMenu && main ? 'title-screen' : 'subscreen'}"><section class="menu-panel"><div class="brand ${isMenu && main ? '' : 'brand-small'}"><div class="brand-kicker">ELIAS VANE RETURNS IN</div><h1>FOSSIL<span>NOIR<em>3D</em></span></h1><div class="brand-rule"></div></div>${title ? `<h2 class="panel-title">${title}</h2>` : '<p class="tagline">The city died. The dinosaurs didn’t.</p>'}<div class="menu-actions">${content}</div></section>${isMenu && main ? this.briefing(CAMPAIGN[this.savedChapter ?? 0]) : ''}</div><div class="menu-bottomline"><span>${CAMPAIGN.length} CHAPTER CAMPAIGN · <span id="rendering-label">${this.settings.rendering === 'enhanced' ? 'ENHANCED RENDERING' : 'CLASSIC RETRO'}</span></span><span><span id="control-footer">${this.controls.mode === 'touch' ? 'TOUCH · MOVE / AIM / FIRE' : 'PC · KEYBOARD + MOUSE'}</span></span></div></div>`;
-    requestAnimationFrame(() => this.overlay.querySelector<HTMLButtonElement>('button.primary, button[data-action="back"]')?.focus({ preventScroll: true }));
+    const focus = this.overlay.querySelector<HTMLButtonElement>(this.panel === 'chapters' ? '.chapter-card.selected' : 'button.primary, button[data-action="back"]');
+    if (focus) requestAnimationFrame(() => { if (!this.overlay.hidden && focus.isConnected) focus.focus({ preventScroll: true }); });
   }
 
   private loadSettings(): Settings {

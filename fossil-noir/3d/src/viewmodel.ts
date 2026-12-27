@@ -53,7 +53,7 @@ export class Viewmodel {
       const sprite = document.createElement('canvas');
       sprite.width = 320;
       sprite.height = 200;
-      const s = sprite.getContext('2d')!;
+      const s = sprite.getContext('2d', { willReadFrequently: true })!;
       s.imageSmoothingEnabled = false;
       s.setTransform(1, 0, 0, 1, 0, 0);
       this.paintWeapon(s, weapon);
@@ -669,7 +669,7 @@ export class Viewmodel {
       const frames:HTMLCanvasElement[]=[];
       for(let charged=0;charged<2;charged++)for(let phase=0;phase<4;phase++) {
         const sprite=document.createElement('canvas');sprite.width=320;sprite.height=200;
-        const c=sprite.getContext('2d')!;
+        const c=sprite.getContext('2d', { willReadFrequently: true })!;
         if(weapon==='railgun') {
           // The rail's five capacitors chase toward the muzzle during recovery.
           for(let i=0;i<5;i++) {
@@ -758,7 +758,7 @@ export class Viewmodel {
       const frames:HTMLCanvasElement[]=[];
       for(let variant=0;variant<2;variant++)for(let frame=0;frame<4;frame++) {
         const sprite=document.createElement('canvas');sprite.width=128;sprite.height=128;
-        const c=sprite.getContext('2d')!;c.setTransform(2,0,0,2,0,0);
+        const c=sprite.getContext('2d', { willReadFrequently: true })!;c.setTransform(2,0,0,2,0,0);
         if(weapon==='railgun'||weapon==='arc') {
           const rail=weapon==='railgun',x=32,y=42,shift=variant?1:-1;
           if(rail) {
@@ -818,7 +818,7 @@ export class Viewmodel {
     }
     for(let variant=0;variant<4;variant++) {
       const sprite=document.createElement('canvas');sprite.width=48;sprite.height=48;
-      const c=sprite.getContext('2d')!;c.setTransform(2,0,0,2,0,0);
+      const c=sprite.getContext('2d', { willReadFrequently: true })!;c.setTransform(2,0,0,2,0,0);
       const colors=['#495457','#66716d','#829084'];
       for(let i=0;i<22;i++) {
         const x=3+(i*7+variant*3)%15,y=3+(i*11+variant*5)%15;
@@ -830,7 +830,7 @@ export class Viewmodel {
       const sprites:HTMLCanvasElement[]=[];
       for(let variant=0;variant<4;variant++) {
         const sprite=document.createElement('canvas');sprite.width=48;sprite.height=48;
-        const c=sprite.getContext('2d')!;
+        const c=sprite.getContext('2d', { willReadFrequently: true })!;
         const colors=weapon==='railgun'?['#35515e','#5b8090','#96b8bd']:['#393456','#65618a','#a6a5c0'];
         for(let i=0;i<13;i++) {
           const x=8+(i*7+variant*3)%26,y=4+(i*11+variant*5)%32;

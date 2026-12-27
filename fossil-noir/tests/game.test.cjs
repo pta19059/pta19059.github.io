@@ -14,6 +14,7 @@ function boot(storage = new Map(), options = {}) {
     const classes = new Set();
     const n = { id, value: '', style: {}, dataset: {}, textContent: '', listeners: {}, children: [],
       classList: { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c), toggle: (c,v) => v ? classes.add(c) : classes.delete(c) },
+      showModal(){ this.open=true; }, close(){ this.open=false; },
       getContext: () => context2d, setAttribute() {}, focus() {}, blur() {}, setPointerCapture() {}, scrollIntoView() {},
       appendChild(x) { this.children.push(x); },
       addEventListener(k,f) { (this.listeners[k] ||= []).push(f); },
@@ -24,8 +25,11 @@ function boot(storage = new Map(), options = {}) {
   }
   element('difficulty').value='normal'; element('play-style').value='arcade';
   const document=element('document');
+  const actions=['shoot','jump','dodge','interact','grenade','weapon','slow','melee','reload','ride'].map(action=>{
+    const button=element('touch-'+action);button.dataset.action=action;return button;
+  });
   const chapterCards=[4,5,6,7].map(stage=>{const button=element('chapter-card-'+stage);button.dataset.chapter=String(stage);return button;});
-  Object.assign(document,{getElementById:id=>options.missingMusicButton&&id==='music-button'?null:element(id),createElement:t=>element(Symbol(t)),querySelector:element,querySelectorAll:selector=>selector==='[data-chapter]'?chapterCards:[],hidden:false});
+  Object.assign(document,{getElementById:id=>options.missingMusicButton&&id==='music-button'?null:element(id),createElement:t=>element(Symbol(t)),querySelector:element,querySelectorAll:selector=>selector==='[data-chapter]'?chapterCards:selector==='[data-action]'?actions:[],hidden:false});
   const window=element('window');
   const frames=[];
   const sandbox={document,window,console:{...console,warn(){}},Uint8ClampedArray,requestAnimationFrame:f=>frames.push(f),setTimeout(){},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)}};
@@ -330,4 +334,91 @@ test('the illustrated atlas is packaged with eight equal cells',()=>{
   assert.equal(data.subarray(1,4).toString(),'PNG');const width=data.readUInt32BE(16),height=data.readUInt32BE(20);
   assert.ok(width>=1024&&height>=1024);assert.equal(width%2,0);assert.equal(height%4,0);
   assert.match(fs.readFileSync(path.join(root,'index.html'),'utf8'),/rendering\.js/);
+});
+
+test('short keyboard presses between frames still jump and fire once',()=>{
+  const {g,element}=boot();g.start(0,'story');const initialAmmo=g.state().player.ammo;g.clearEnemies();
+  for(const code of ['Space','KeyJ']){
+    element('document').fire('keydown',{code});
+    element('document').fire('keyup',{code});
+  }
+  g.update(1/60);
+  assert.ok(g.state().player.vy<0);
+  assert.equal(g.state().player.ammo,initialAmmo-1);
+  g.tick(.5);
+  assert.equal(g.state().player.ammo,initialAmmo-1);
+});
+
+test('joystick and fire keep independent pointer owners across release, cancel and pause',()=>{
+  const {g,element}=boot();g.start();g.clearEnemies();
+  const stick=element('joystick'),fire=element('touch-shoot'),doc=element('document');
+  const right={clientX:440,clientY:180,pointerId:1};
+  stick.fire('pointerdown',right);
+  fire.fire('pointerdown',{pointerId:2});
+  stick.fire('pointerdown',{...right,clientX:20,pointerId:3});
+  doc.fire('pointerup',{pointerId:3});
+  assert.ok(g.touch.x>0 && g.touch.shoot);
+  const x=g.state().player.x;
+  g.tick(.1);assert.ok(g.state().player.x>x);
+  doc.fire('pointercancel',{pointerId:2});
+  assert.ok(!g.touch.shoot && g.touch.x>0);
+  doc.fire('pointerup',{pointerId:1});
+  assert.equal(g.touch.x,0);
+  fire.fire('pointerdown',{pointerId:4});
+  g.pauseGame();g.pauseGame();
+  assert.ok(!g.touch.shoot && !fire.classList.contains('held'));
+  fire.fire('pointerdown',{pointerId:5});
+  fire.fire('lostpointercapture',{pointerId:4});
+  assert.ok(g.touch.shoot);
+  fire.fire('lostpointercapture',{pointerId:5});
+  assert.equal(g.touch.shoot,false);
+});
+
+test('a short touch fires before release even without an intervening frame',()=>{
+  const {g,element}=boot();g.start();g.clearEnemies();
+  element('touch-shoot').fire('pointerdown',{pointerId:1});
+  element('document').fire('pointerup',{pointerId:1});
+  assert.equal(g.state().bullets.length,1);
+  assert.equal(g.touch.shoot,false);
+});
+
+test('a wrong code can be retried immediately without losing any digits',()=>{
+  const {g,element}=boot();g.start(0,'story');
+  Object.assign(g.state().player,{x:1218,y:257});g.interact();
+  for(const d of '111')g.digit(d);
+  assert.match(element('puzzle-clue').textContent,/denied/);
+  assert.equal(element('code-display').textContent,'_ _ _');
+  for(const d of '241')g.digit(d);
+  assert.equal(g.state().mode,'play');assert.ok(g.state().unlocked);
+});
+
+test('full inventories leave supplies available for later collection',()=>{
+  const {g}=boot();g.start();const p=g.state().player;
+  p.hp=5;p.grenades=9;p.inventory.forEach((v,i)=>v.reserve=g.weapons[i].max);
+  for(const type of ['med','grenade','ammo']){
+    const item={type,x:55,y:220,taken:false};
+    g.collect(item);assert.equal(item.taken,false);
+    if(type==='med')p.hp=4.5;
+    if(type==='grenade')p.grenades=8;
+    if(type==='ammo')p.inventory[0].reserve--;
+    g.collect(item);assert.ok(item.taken);
+  }
+  assert.equal(p.hp,5);assert.equal(p.grenades,9);
+  assert.equal(p.inventory[0].reserve,g.weapons[0].max);
+});
+
+test('starting again from the title protects the saved chapter until confirmed',()=>{
+  const storage=new Map();
+  boot(storage).g.start(5,'story');
+  const {g,element}=boot(storage);
+  const old=storage.get('fossil-noir-v2');
+  element('start').fire('click');
+  assert.equal(element('replace-save').open,true);
+  element('keep-save').fire('click');
+  assert.equal(element('replace-save').open,false);
+  assert.equal(storage.get('fossil-noir-v2'),old);
+  element('start').fire('click');
+  element('confirm-start').fire('click');
+  assert.equal(g.state().stage,0);assert.equal(g.state().mode,'play');
+  assert.notEqual(storage.get('fossil-noir-v2'),old);
 });

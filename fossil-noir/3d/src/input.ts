@@ -86,14 +86,14 @@ export class Input {
     this.installTouch();
   }
 
-  read(): InputFrame {
+  read(dt = 1 / 60): InputFrame {
     const desktop = this.controls.mode === 'desktop';
     const key = (...codes: string[]) => desktop && codes.some((code) => this.keys.has(code));
     const autoRun = !desktop && Math.hypot(this.touchMove.x, this.touchMove.y) >= .88;
     const result: InputFrame = this.enabled ? {
       forward: Math.max(-1, Math.min(1, Number(key('KeyW', 'ArrowUp')) - Number(key('KeyS', 'ArrowDown')) - this.touchMove.y)),
       strafe: Math.max(-1, Math.min(1, Number(key('KeyD')) - Number(key('KeyA')) + this.touchMove.x)),
-      lookX: -this.mouseX * .0024 * this.sensitivity + (Number(key('ArrowLeft')) - Number(key('ArrowRight'))) * .035,
+      lookX: -this.mouseX * .0024 * this.sensitivity + (Number(key('ArrowLeft')) - Number(key('ArrowRight'))) * 2.1 * dt,
       lookY: -this.mouseY * .0024 * this.sensitivity,
       fire: this.mouseFire || this.touchFire || Boolean(this.pending.fire),
       sprint: key('ShiftLeft', 'ShiftRight') || this.touchSprint || autoRun,
@@ -106,8 +106,8 @@ export class Input {
     return result;
   }
 
-  capture(): void {
-    if (!this.enabled || this.controls.mode !== 'desktop' || document.pointerLockElement === this.canvas) return;
+  capture(launching = false): void {
+    if ((!this.enabled && !launching) || this.controls.mode !== 'desktop' || document.pointerLockElement === this.canvas) return;
     this.releasing = false; this.canvas.focus({ preventScroll: true });
     try {
       const request = this.canvas.requestPointerLock?.();

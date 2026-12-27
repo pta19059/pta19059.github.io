@@ -1,7 +1,7 @@
 import './style.css';
 import { CAMPAIGN, CASE_FILES, createCampaignSimulation } from './campaign';
 import { WEAPONS, WEAPON_IDS } from './arsenal';
-import { Renderer } from './renderer';
+import type { Renderer } from './renderer';
 import { Simulation } from './simulation';
 import { Input } from './input';
 import { Controls } from './controls';
@@ -18,7 +18,9 @@ const CAMPAIGN_REVISION = 'lazarus-campaign-8-1';
 type SavedRun = { chapter: number; difficulty: Difficulty; state?: GameState; evidence: string[]; legacy?: boolean };
 let chapter = 0;
 let simulation: Simulation;
-let renderer: Renderer;
+let renderer: Renderer | undefined;
+let loading = false;
+let framePending = false;
 let chapterStart: GameState;
 let knownEvidence: string[] = [];
 let running = false;
@@ -156,6 +158,7 @@ function changeScreen(next: typeof screen) {
   input.clear();
   ui.show(next);
   if (!running) { input.release(); audio.suspend(); }
+  else { renderer?.resetTiming(); scheduleFrame(); }
 }
 
 function buildChapter(index: number, difficulty: Difficulty, carry?: Player): Simulation {
@@ -164,30 +167,52 @@ function buildChapter(index: number, difficulty: Difficulty, carry?: Player): Si
 
 /** Construct the replacement first: a failed chapter load keeps the last
  * working renderer available, and its resources are released only on success. */
-function loadChapter(index: number, difficulty: Difficulty, carry?: Player, saved?: GameState, legacy = false): boolean {
-  if (failed || !Number.isInteger(index) || !CAMPAIGN[index]) return false;
+function loadChapter(index: number, difficulty: Difficulty, carry?: Player, saved?: GameState, legacy = false) {
+  if (failed || loading || !Number.isInteger(index) || !CAMPAIGN[index]) return;
+  loading = true;
+  ui.setError('');
+  ui.loading(CAMPAIGN[index]);
+  // Capture while the launch gesture is still active, before heavy WebGL work.
+  input.capture(true);
+  requestAnimationFrame(() => requestAnimationFrame(async () => {
+    try {
+      if (!renderer && !canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })) {
+        changeScreen('menu');
+        ui.setError('This browser cannot start WebGL 2. Enable hardware acceleration or', true);
+        return;
+      }
+      const { Renderer } = await import('./renderer');
+      if (!failed) enterChapter(Renderer, index, difficulty, carry, saved, legacy);
+    } catch (error) {
+      console.error('Fossil Noir renderer load error', error);
+      changeScreen('menu');
+      ui.setError('Graphics files could not load. Check your connection and reload the page.');
+    } finally { loading = false; }
+  }));
+}
+
+function enterChapter(RendererClass: typeof Renderer, index: number, difficulty: Difficulty, carry?: Player, saved?: GameState, legacy = false) {
   let nextRenderer: Renderer | undefined;
   try {
     const next = buildChapter(index, difficulty, carry);
     const initial = cleanState(next.state);
     if (saved && !next.restoreSavedState(saved)) throw new Error('Invalid restored checkpoint');
     else if (legacy) next.restart(true);
-    nextRenderer = new Renderer(canvas, CAMPAIGN[index], ui.settings);
-    nextRenderer.resize(ui.settings);
+    if (ui.settings.rendering === 'retro') viewmodel ??= new Viewmodel(weaponCanvas);
+    nextRenderer = new RendererClass(canvas, CAMPAIGN[index], ui.settings);
     const oldRenderer = renderer;
     renderer = nextRenderer; simulation = next; chapter = index;
     chapterStart = saved ? saved.checkpoint ? cleanState(buildChapter(index, difficulty, saved.player).state) : cleanState(saved) : initial;
     oldRenderer?.dispose();
     ui.setError(''); ui.setLevel(CAMPAIGN[index]); ui.setEvidence(knownEvidence); ui.update(simulation.state);
     saveBoundary(index, simulation.state);
-    audio.unlock(); changeScreen('playing'); input.capture(); previous = performance.now();
-    return true;
+    audio.unlock(); changeScreen('playing'); previous = performance.now();
+    if (document.hidden) pause();
   } catch (error) {
     nextRenderer?.dispose();
     console.error('Fossil Noir chapter load error', error);
     changeScreen('menu');
-    ui.setError('This chapter could not load. Reload the page or select another chapter.');
-    return false;
+    ui.setError('Cannot load this chapter. Check WebGL 2 hardware acceleration or try Classic Retro in Settings.');
   }
 }
 
@@ -207,12 +232,12 @@ function nextChapter() {
   loadChapter(chapter + 1, simulation.state.difficulty, simulation.state.player);
 }
 function resume() {
-  if (failed || simulation.state.status !== 'playing') return;
+  if (failed || loading || simulation.state.status !== 'playing') return;
   audio.unlock(); changeScreen('playing'); input.capture(); previous = performance.now();
 }
 function pause() { if (running) { collectEvidence(); ui.update(simulation.state); changeScreen('pause'); } }
 function restart(checkpoint = false) {
-  if (failed) return;
+  if (failed || loading) return;
   if (!checkpoint) { loadChapter(chapter, simulation.state.difficulty, undefined, chapterStart); return; }
   if (!simulation.state.checkpoint) return;
   ui.clearPickups();
@@ -224,30 +249,37 @@ function menu() { collectEvidence(); changeScreen('menu'); ui.setSave(readCheckp
 function applySettings(settings: Settings) {
   document.documentElement.dataset.rendering = settings.rendering;
   weaponCanvas.hidden = settings.rendering !== 'retro';
-  if (settings.rendering === 'retro') viewmodel ??= new Viewmodel(weaponCanvas);
-  else viewmodel = undefined;
+  if (settings.rendering !== 'retro') viewmodel = undefined;
+  else if (renderer && screen !== 'menu') viewmodel ??= new Viewmodel(weaponCanvas);
   if (controls.preference !== settings.controls) controls.setPreference(settings.controls);
   input.sensitivity = settings.sensitivity;
   audio.setVolume(settings.volume); audio.setMusicVolume(settings.musicVolume); audio.setEffectsVolume(settings.effectsVolume);
-  renderer?.resize(settings);
+  if (renderer && screen !== 'menu') {
+    renderer.resize(settings);
+    scheduleFrame();
+  }
 }
-try {
-  renderer = new Renderer(canvas, CAMPAIGN[0], ui.settings);
-  applySettings(ui.settings); ui.setLevel(CAMPAIGN[0]);
-  const saved = readCheckpoint();
-  ui.setSave(saved?.chapter ?? null); ui.show('menu');
-} catch (error) {
-  failed = true;
-  ui.setError(`WebGL could not start. Enable hardware acceleration and reload in Chrome, Edge or Firefox. ${error instanceof Error ? error.message : ''}`);
+// The menu uses the original chapter backgrounds. Build a 3D world only on
+// launch and leave the last composited image in place during a pause.
+applySettings(ui.settings);
+ui.setLevel(CAMPAIGN[0]);
+ui.setSave(readCheckpoint()?.chapter ?? null);
+
+function scheduleFrame() {
+  if (framePending || failed || !renderer || screen === 'menu') return;
+  framePending = true;
+  requestAnimationFrame(frame);
 }
 
 function frame(now: number) {
+  framePending = false;
+  if (!renderer || screen === 'menu' || loading) return;
   const dt = Math.min(Math.max((now - previous) / 1000, 0), 0.05);
   previous = now;
   if (!failed) {
     try {
       if (running) {
-        simulation.update(dt, input.read());
+        simulation.update(dt, input.read(dt));
         const checkpoint = simulation.state.events.some((event) => event.type === 'checkpoint');
         if (checkpoint) { collectEvidence(); saveBoundary(chapter, simulation.state); }
         ui.handleEvents(simulation.state.events, simulation.state); ui.tick(dt);
@@ -264,18 +296,21 @@ function frame(now: number) {
       }
       renderer.render(simulation.state, running ? dt : 0, ui.settings);
       if (ui.settings.rendering === 'retro') viewmodel?.render(simulation.state, running ? dt : 0);
-      ui.update(simulation.state);
     } catch (error) {
       console.error('Fossil Noir 3D runtime error', error); failed = true;
       changeScreen('menu'); ui.setError('The mission could not continue. Reload this page to restart from the saved chapter.');
     }
   }
-  requestAnimationFrame(frame);
+  if (running) scheduleFrame();
 }
-window.addEventListener('resize', () => renderer?.resize(ui.settings));
+window.addEventListener('resize', () => {
+  if (renderer && screen !== 'menu' && !failed) {
+    renderer.resize(ui.settings);
+    scheduleFrame();
+  }
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.addEventListener('blur', pause);
 canvas.addEventListener('webglcontextlost', (event) => {
   event.preventDefault(); pause(); failed = true; ui.setError('Graphics context lost. Reload the page to recover the saved mission.');
 });
-requestAnimationFrame(frame);

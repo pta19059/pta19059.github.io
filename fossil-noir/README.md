@@ -12,7 +12,9 @@ npm start
 ```
 
 Visit <http://127.0.0.1:4173/>. No package installation or build step is needed.
-Continue restores the beginning of your last saved chapter on the same browser and address.
+**Continue** restores the beginning of the last saved chapter in this browser. When a checkpoint exists, **Start Mission** asks before replacing it. The **Play Chapter** shortcuts still launch directly and start a fresh run.
+
+[Play in first person](https://pta19059.github.io/fossil-noir/3d/) for the companion FPS. Each edition keeps a separate save.
 
 ## Three.js 2.5D graphics
 
@@ -83,7 +85,9 @@ This lightweight, rule-based AI runs entirely in the browser, including on GitHu
 | G | Mount or dismount |
 | P / Esc | Pause |
 
-Touch controls support movement and firing at the same time. Landscape fullscreen places the joystick and action buttons beside the game.
+Touch controls support movement and firing at the same time. On landscape phones, the stick and action buttons sit on either side of the game, including outside fullscreen. The strip below the playfield shows your position and marks the terminal, boss or exit. A full inventory leaves unused supplies on the ground.
+
+Menu fonts are served from `vendor/fonts/`. The Latin web fonts for Chakra Petch, Space Mono and Press Start 2P come from Fontsource. Their SIL Open Font Licenses are included beside them.
 
 ## Music
 
@@ -98,9 +102,11 @@ npm test
 npm run check
 ```
 
-The tests run the real game code in a small DOM/canvas host. They cover movement across every gap, ammunition, grenades, supplies, jumping, checkpoints, access codes, boss attacks, progression, English text and the artwork package. Combat checks cover delayed perception, fading memory, grenade evasion, pack attacks, reload openings, committed dives, ambush warnings and safe movement near gaps. They also verify that the renderer receives the real chapter and muzzle positions and that a failed 2.5D frame cannot stop gameplay.
+The 51 tests run the real game code in a small DOM/canvas host. Regression cases cover short presses, independent touch pointers, cancellation, checkpoint replacement, immediate code retries and full inventories. They cover movement across every gap, ammunition, grenades, supplies, jumping, checkpoints, access codes, boss attacks, progression, English text and the artwork package. Combat checks cover delayed perception, fading memory, grenade evasion, pack attacks, reload openings, committed dives, ambush warnings and safe movement near gaps. They also verify that the renderer receives the real chapter and muzzle positions and that a failed 2.5D frame cannot stop gameplay.
 
-Browser checks cover all eight chapters using WebGL2, graphics switching and saved preferences, real context loss and recovery, blocked renderer imports, keyboard and touch input, pause, reload/continue, small screens and fullscreen. Headless checks use software WebGL; frame rates on physical mobile devices still depend on the device.
+For a browser check, start in landscape at 844 × 390. Push the joystick right and hold **Fire** with a second finger. Release Fire and check that motion continues. Pause and return to the menu, then try **Start Mission** and cancel. Choose Safehouse 09 in Arcade mode, confirm and reach the next chapter. Reload and verify that **Continue** restores Axiom Research Wing. Switch to Classic and reload to check the separate graphics preference.
+
+The browser checks for this update used Chromium with software WebGL and emulated touch. Earlier checks also covered WebGL context recovery, blocked renderer imports and fullscreen.
 
 ## Publish
 
