@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0c1012">
+  <meta name="description" content="Browse GitHub repositories with at least 10,000 stars across AI, machine learning, AI agents, security and application modernisation. Updated monthly.">
+  <title>Star Atlas · GitHub’s 10K+ Club</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="atlas.css">
+  <script defer src="sky.js"></script>
+  <script defer src="atlas.js"></script>
+</head>
+<body>
+  <a class="skip" href="#search">Skip to search</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="./"><img src="mark.svg" width="38" height="38" alt="">Star Atlas</a>
+      <nav aria-label="Main">
+        <button id="explore" aria-pressed="true">Explore</button>
+        <button id="saved" aria-pressed="false"><i data-icon="save"></i>Saved<span id="saved-count" hidden></span></button>
+      </nav>
+      <div class="right">
+        <button id="about" aria-label="About this index"><i data-icon="info"></i><span>About</span></button>
+        <a class="source" href="https://github.com/pta19059/pta19059.github.io/tree/main/star-atlas" target="_blank" rel="noopener noreferrer" aria-label="Source on GitHub"><i data-icon="github"></i><span>GitHub</span><i data-icon="out"></i></a>
+      </div>
+    </div>
+  </header>
+  <section class="sky" aria-labelledby="heading">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="wrap intro">
+      <h1 id="heading">The <em>10K+</em> Club</h1>
+      <p>Explore GitHub repositories with 10,000+ stars.</p>
+      <div class="snapshot"><span><i data-icon="repo"></i><b id="total">…</b> repositories</span><span class="date"><i data-icon="cycle"></i><span id="date">Monthly updates</span></span></div>
+    </div>
+  </section>
+  <main class="wrap" id="catalog">
+    <div class="tools">
+      <div class="search"><i data-icon="search"></i><input id="search" type="search" aria-label="Search repositories, owners or topics" placeholder="Search repositories, owners or topics…" maxlength="160" autocomplete="off" spellcheck="false"><kbd>/</kbd></div>
+      <label class="picker language"><i data-icon="code"></i><select aria-label="Programming language" id="language"><option value="">All languages</option></select><i data-icon="down"></i></label>
+      <label class="picker sort"><i data-icon="sort"></i><select aria-label="Sort repositories" id="sort"><option value="stars">Most stars</option><option value="updated">Latest push</option><option value="forks">Most forks</option><option value="name">Name A–Z</option></select><i data-icon="down"></i></label>
+      <div role="group" aria-label="Layout" class="view"><button title="Grid view" aria-label="Grid view" id="grid" aria-pressed="true"><i data-icon="grid"></i></button><button title="List view" aria-label="List view" id="list" aria-pressed="false"><i data-icon="list"></i></button></div>
+    </div>
+    <div id="categories" aria-label="Filter by category" role="group"></div>
+    <div id="context" hidden><span id="result-text"></span><button id="reset">Clear filters <i data-icon="x"></i></button></div>
+    <div id="announcement" class="sr" role="status"></div>
+    <div id="results" aria-busy="true"><p class="loading">Loading the index…</p></div>
+    <noscript>This directory uses JavaScript to filter projects. <a href="data/catalog.json">Open the JSON index.</a></noscript>
+    <nav id="pages" aria-label="Result pages"></nav>
+  </main>
+  <footer><div class="wrap"><span>Star Atlas <span class="by">by <a href="https://github.com/pta19059">Stefano Sguotti</a></span></span><a href="data/catalog.json" download="star-atlas.json"><i data-icon="download"></i>Download JSON</a></div></footer>
+  <dialog id="method" aria-labelledby="method-title">
+    <button class="close" aria-label="Close" autofocus><i data-icon="x"></i></button>
+    <h2 id="method-title">About Star Atlas</h2>
+    <p id="method-text"></p>
+    <h3>How projects qualify</h3>
+    <p>We search public GitHub repositories by star count, including forks and archived projects. Each project must have at least 10,000 stars of its own. The index refreshes monthly, so live counts may differ.</p>
+    <p>We match names, descriptions and GitHub topics. A project may appear in several categories and counts once in the full index. Machine learning and AI agents also appear under AI.</p>
+    <p>Security includes identity, privacy and protection tools. App Modernisation covers migration, refactoring, containers, microservices, cloud infrastructure and delivery.</p>
+    <p>Incomplete metadata can lead to missing or unrelated results. Stars measure popularity. Review each project's code and licence before use.</p>
+    <h3>Saved projects</h3>
+    <p>Bookmarks stay in this browser and only appear while the project is in the index. They do not change your GitHub stars.</p>
+    <a class="more" href="https://github.com/pta19059/pta19059.github.io/tree/main/star-atlas" target="_blank" rel="noopener noreferrer">See the source and criteria <i data-icon="out"></i></a>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
