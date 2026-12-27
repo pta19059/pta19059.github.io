@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 289" fill="none">
+ <defs>
+  <linearGradient id="cool" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".54" stop-color="#fff"/><stop offset="1" stop-color="#d8efff"/></linearGradient>
+  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffef3e"/><stop offset=".57" stop-color="#ffce09"/><stop offset="1" stop-color="#ffad00"/></linearGradient>
+  <path id="brick" fill-rule="evenodd" d="M12 0H82L93 11V37L82 47L91 56V84L78 97H0ZM39 21L37 39H61L65 35V23L63 21ZM34 58L32 75H59L63 71V60L61 58ZM101 0H171L182 11V43L168 57L181 97H149L139 64H123L119 97H89ZM129 24L127 43H149L153 39V26L151 24ZM193 0H224L212 97H181ZM248 0H307L318 12L315 35H283L284 26L281 23H260L256 27L250 70L253 74H275L278 71L279 61H311L308 84L293 97H230L218 85L226 20ZM327 0H358L353 36H365L389 0H425L391 47L416 97H378L362 60H351L346 97H315Z"/>
+  <path id="rally" fill-rule="evenodd" d="M13 0H88L102 13V46L85 64L99 104H64L52 69H37L32 104H0ZM43 25L40 46H63L70 40V28L67 25ZM133 0H181L198 104H164L162 86H131L124 104H92ZM154 26L139 64H161L157 26ZM211 0H246L236 77H279L275 104H198ZM295 0H330L320 77H360L356 104H282ZM338 0H376L389 38L414 0H454L404 66L399 104H365L370 65Z"/>
+ </defs>
+ <g transform="translate(40 43) rotate(-5 210 113) skewX(-5)">
+  <g fill="#f73224" stroke="#131f36" stroke-linejoin="round" stroke-width="7">
+    <path d="M27 29H-23L-6 44H33M20 53H-33L-14 66H20M12 78H-44L-21 91H14"/>
+  </g>
+  <g transform="translate(14 0)">
+   <use href="#brick" stroke="#0a1a33" stroke-width="20" stroke-linejoin="round" fill="#0a1a33" y="7"/>
+   <use href="#brick" stroke="#0a1a33" stroke-width="16" stroke-linejoin="round" fill="#0a1a33"/>
+   <use href="#brick" y="5" fill="#6095c7"/><use href="#brick" fill="url(#cool)"/>
+   <path d="M17 3H78M107 3H167M199 3H220M249 3H305M331 3H354M392 3H418" stroke="#fff" stroke-width="3"/>
+  </g>
+  <g transform="translate(-1 104)">
+   <use href="#rally" y="10" stroke="#0a1a33" stroke-width="20" stroke-linejoin="round" fill="#0a1a33"/>
+   <use href="#rally" stroke="#0a1a33" stroke-width="17" stroke-linejoin="round" fill="#0a1a33"/>
+   <use href="#rally" y="6" fill="#f46500"/>
+   <use href="#rally" fill="url(#gold)"/>
+   <path d="M17 3H86M136 3H178M214 3H243M298 3H327M343 3H373M416 3H447" stroke="#fff794" stroke-width="4"/>
+  </g>
+ </g>
+</svg>
