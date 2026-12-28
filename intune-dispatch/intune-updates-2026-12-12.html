@@ -5,8 +5,8 @@ permalink: /intune-dispatch/intune-updates-2026-12-12/
 published_on: "2026-12-12"
 title: "Microsoft Intune — new capabilities, changes and deprecations"
 headline: "Microsoft Intune — new capabilities, changes and deprecations"
-archive_title: "Autopilot app status, Apple enrollment and the January CNAME deadline"
-description: "What Company Portal tells you after first sign-in, which Apple enrollment defaults will change and who needs to act before January 15."
+archive_title: "Autopilot app status, Apple enrollment and Windows CNAME discovery"
+description: "What Company Portal tells you after first sign-in, which Apple enrollment defaults will change and how to prepare for the Windows enrollment discovery change."
 release: "Issue 01"
 minutes: 3
 cover: intune-briefing.jpg
@@ -23,13 +23,13 @@ highlights:
     anchor: changes
   - icon: deadline
     title: "Deprecations"
-    text: "Find out which Windows enrollment instructions need updating before January 15, 2027."
+    text: "Find out which Windows enrollment workflows are affected by the CNAME discovery retirement."
     anchor: deprecations
 ---
 {% capture body %}
 A new employee sees **“You’re all set!”** in Company Portal, yet a required app is missing. Both can be true. In the new Windows onboarding experience, a failed installation counts as a final result.
 
-This issue looks at Microsoft’s December Autopilot announcement, selected changes from Intune 2611 and an upcoming deadline for Windows enrollment.
+This issue looks at Microsoft’s December Autopilot announcement, selected changes from Intune 2611 and a change to Windows enrollment discovery.
 
 ## New capabilities
 
@@ -65,13 +65,13 @@ Before updating employee instructions, pilot web enrollment with Microsoft Authe
 
 ## Deprecations
 
-### January 15, 2027 · Windows enrollment discovery
+### December 15, 2026 · Windows enrollment discovery
 
-Microsoft will [end support for CNAME-based discovery](https://techcommunity.microsoft.com/blog/intunecustomersuccess/preparing-for-end-of-support-for-cname-auto-discovery-in-windows-mdm-only-enroll/4564973) for Windows MDM-only enrollment. The enrollment method remains supported, and devices already enrolled stay enrolled.
+**Update, December 28, 2026:** The [Intune Support Team revised its guidance](https://techcommunity.microsoft.com/blog/intunecustomersuccess/preparing-for-end-of-support-for-cname-auto-discovery-in-windows-mdm-only-enroll/4564973) on December 15 and identifies that date as the start of the retirement of CNAME-based discovery for Windows MDM-only enrollment. This supersedes the earlier date in this article. Rollout timing can vary by tenant. MDM-only enrollment remains supported, and previously enrolled devices are unaffected.
 
 | Your enrollment path | What to do |
 | --- | --- |
-| MDM-only enrollment relies on the `EnterpriseEnrollment` DNS alias | Test the flow on a spare device. Add Microsoft’s enrollment server address to the help desk guide in case users are prompted. |
+| MDM-only enrollment relies on the `EnterpriseEnrollment` DNS alias | Test the flow on a spare device. Add the enrollment server URL (`https://enrollment.manage.microsoft.com/enrollmentserver/discovery.svc`) to the help desk guide for flows that prompt users to enter it. |
 | Microsoft Entra join or hybrid join only | Confirm the documented flow uses that path. Microsoft expects no impact from this particular retirement. |
 
 ### Intune has retired legacy Apple Setup Assistant authentication
