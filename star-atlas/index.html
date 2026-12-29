@@ -19,9 +19,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="atlas.css?v=3">
+  <link rel="stylesheet" href="atlas.css?v=4">
   <script defer src="sky.js?v=3"></script>
-  <script defer src="atlas.js?v=2"></script>
+  <script defer src="atlas.js?v=4"></script>
 </head>
 <body>
   <a class="skip" href="#search">Skip to search</a>
@@ -53,6 +53,7 @@
     <div class="tools">
       <div class="search"><i data-icon="search"></i><input id="search" type="search" aria-label="Search repositories, owners or topics" placeholder="Search repositories, owners or topics…" maxlength="160" autocomplete="off" spellcheck="false"><kbd>/</kbd></div>
       <label class="picker language"><i data-icon="code"></i><select aria-label="Programming language" id="language"><option value="">All languages</option></select><i data-icon="down"></i></label>
+      <label class="picker licence"><i data-icon="scale"></i><select aria-label="Filter by licence" id="licence"><option value="">All licences</option></select><i data-icon="down"></i></label>
       <label class="picker sort"><i data-icon="sort"></i><select aria-label="Sort repositories" id="sort"><option value="stars">Most stars</option><option value="updated">Latest push</option><option value="forks">Most forks</option><option value="name">Name A–Z</option></select><i data-icon="down"></i></label>
       <div role="group" aria-label="Layout" class="view"><button title="Grid view" aria-label="Grid view" id="grid" aria-pressed="true"><i data-icon="grid"></i></button><button title="List view" aria-label="List view" id="list" aria-pressed="false"><i data-icon="list"></i></button></div>
     </div>
@@ -73,9 +74,25 @@
     <p>We match names, descriptions and GitHub topics. A project may appear in several categories and counts once in the full index. Machine learning and AI agents also appear under AI.</p>
     <p>Security includes identity, privacy and protection tools. App Modernisation covers migration, refactoring, containers, microservices, cloud infrastructure and delivery.</p>
     <p>Incomplete metadata can lead to missing or unrelated results. Stars measure popularity. Review each project's code and licence before use.</p>
+    <h3>Licence details</h3>
+    <p>Filter by the SPDX identifier reported by GitHub at the monthly update. “Check licence” means the index has no recognised identifier. Select a licence badge to look up the project's current licence file on GitHub.</p>
     <h3>Saved projects</h3>
     <p>Bookmarks stay in this browser and only appear while the project is in the index. They do not change your GitHub stars.</p>
     <a class="more" href="https://github.com/pta19059/pta19059.github.io/tree/main/star-atlas" target="_blank" rel="noopener noreferrer">See the source and criteria <i data-icon="out"></i></a>
+  </dialog>
+  <dialog id="terms" aria-labelledby="lic-title">
+    <button class="close" aria-label="Close licence details" autofocus><i data-icon="x"></i></button>
+    <h2 id="lic-title">Licence details</h2>
+    <p id="lic-project"></p>
+    <strong id="lic-name"></strong>
+    <p id="lic-status" role="status"></p>
+    <div class="lic-links">
+      <a id="lic-file" target="_blank" rel="noopener noreferrer" hidden>Read licence on GitHub <i data-icon="out"></i></a>
+      <a id="lic-code" target="_blank" rel="noopener noreferrer" hidden>SPDX reference <i data-icon="out"></i></a>
+      <a id="lic-repo" target="_blank" rel="noopener noreferrer">Open repository <i data-icon="out"></i></a>
+    </div>
+    <h3>Before your pilot</h3>
+    <p>Check the terms for the version you plan to use. Model weights, datasets and dependencies may have separate licences.</p>
   </dialog>
   <div id="toast" role="status" hidden></div>
 </body>
