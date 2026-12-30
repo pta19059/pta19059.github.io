@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f9f6">
-  <meta name="description" content="CyberViewer is an independent desktop security project for reviewing TeamViewer access and permission events.">
+  <meta name="description" content="See how CyberViewer uses TeamViewer Tensor audit events, connection reports and behavioral models to flag repeated short sessions for review.">
   <title>CyberViewer case study | Stefano Sguotti</title>
   <link rel="icon" href="media/cyberviewer-icon.png?v=blue-1" type="image/png">
   <link rel="stylesheet" href="style.css?v=kibo-20261212">
-  <link rel="stylesheet" href="cyberviewer.css?v=2">
+  <link rel="stylesheet" href="cyberviewer.css?v=3">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -24,55 +24,93 @@
       <a class="back" href="index.html#work">All case studies</a>
       <div class="studygrid">
         <div>
-          <div class="eyebrow">Desktop security triage · API polling prototype</div>
+          <div class="eyebrow">Windows desktop · Behavioral analytics</div>
           <h1>CyberViewer</h1>
-          <p class="lead">A desktop security companion for TeamViewer access.</p>
-          <p>CyberViewer is designed to query the TeamViewer Web API directly every five minutes while the desktop app is running. It brings unusual access activity and permission changes to a technician’s attention, with source records and a clear statement of what needs checking.</p>
-          <div class="cv-links"><a class="read media-jump" href="#desktop-demo">Watch the desktop concept</a><a class="read media-jump" href="#triage-example">Try a simulated review</a></div>
-          <div class="tech">TeamViewer Web API · Read-only monitoring · Human review</div>
+          <p class="lead">When do short remote sessions deserve a closer look?</p>
+          <p>CyberViewer compares TeamViewer access patterns with past activity. When a pattern stands out, the technician can open the alert and check the evidence against the support ticket.</p>
+          <div class="cv-links"><a class="read" href="#desktop-demo">Watch the demo</a><a class="read" href="#architecture">Explore the architecture</a><a class="read" href="#triage-example">Try a review</a></div>
+          <div class="tech">TeamViewer Tensor · Python · FastAPI · PostgreSQL</div>
         </div>
         <figure><div class="art cv-art" aria-hidden="true"><div class="artframe"><div class="darkpanel cv-panel">
-  <div class="paneltop"><picture class="cv-icon"><source media="(prefers-reduced-motion: no-preference)" srcset="media/cyberviewer-icon-animated.gif" type="image/gif"><img class="cv-icon" src="media/cyberviewer-icon.png?v=blue-1" alt="" width="42" height="42"></picture><span>CyberViewer</span><small>SIMULATED</small></div>
-  <div class="consoleline"><span>Review cadence</span><b>Every 5 min</b></div>
-  <div class="consoleline"><span>Latest observation</span><b>Access needs review</b></div>
-  <div class="consoleline"><span>Device actions</span><b>None</b></div>
-</div></div></div><figcaption class="cv-caption">Illustration of the companion’s review panel, using simulated data.</figcaption></figure>
+  <div class="paneltop"><picture class="cv-icon"><source media="(prefers-reduced-motion: no-preference)" srcset="media/cyberviewer-icon-animated.gif" type="image/gif"><img class="cv-icon" src="media/cyberviewer-icon.png?v=blue-1" alt="" width="42" height="42"></picture><span>CyberViewer</span><small>TENSOR LAB</small></div>
+  <div class="consoleline"><span>Alert</span><b>Repeated short sessions</b></div>
+  <div class="consoleline"><span>ML score</span><b>71 / 100</b></div>
+  <div class="consoleline"><span>Overall risk</span><b>86 / 100</b></div>
+</div></div></div><figcaption class="cv-caption">Scores from the recorded lab session.</figcaption></figure>
       </div>
     </section>
     <div class="storywrap">
-      <section class="story" id="desktop-demo">
-        <div class="eyebrow">Desktop prototype · Browser interaction concept</div>
-        <h2>From the desktop to the TeamViewer console</h2>
+      <section class="story cv-wide" id="desktop-demo">
+        <div>
+          <div class="eyebrow">TeamViewer Tensor lab · 40 seconds</div>
+          <h2>Six sessions in five minutes</h2>
+        </div>
         <figure class="cv-video-demo">
-          <video controls playsinline preload="none" width="1440" height="810" poster="media/cyberviewer-console-preview.webp" aria-label="CyberViewer desktop and browser interaction concept" aria-describedby="cv-video-caption">
-            <source src="media/cyberviewer-console-demo.mp4" type="video/mp4">
-            <a href="media/cyberviewer-console-demo.mp4">Open the MP4 demo</a>
+          <video controls playsinline preload="metadata" width="1724" height="740" poster="media/cyberviewer-tensor-preview.webp" aria-label="CyberViewer dashboard, repeated short sessions alert and review" aria-describedby="cv-video-caption">
+            <source src="media/cyberviewer-tensor-demo.mp4" type="video/mp4">
+            <a href="media/cyberviewer-tensor-demo.mp4">Open the MP4 demo</a>
           </video>
-          <figcaption class="cv-caption" id="cv-video-caption">12-second animation. The borderless mascot moves into the lower-right corner of a redacted TeamViewer console. Its eyes follow the chat cursor and blink as the user types. The browser overlay and typing animation are design concepts, not a released TeamViewer integration.</figcaption>
+          <figcaption class="cv-caption" id="cv-video-caption">Silent recording from the Windows lab. I shortened the waiting periods and masked device names and identifiers. <a class="cv-inline-link" href="media/cyberviewer-tensor-demo.mp4">Open the MP4</a></figcaption>
         </figure>
-        <p>In the desktop prototype, a draggable mascot opens or hides the chat with a click. Hiding the chat or dashboard does not stop API checks or enabled reports. Exiting CyberViewer stops both. The app must remain running on an awake PC; it is not a background Windows service.</p>
+        <div class="cv-steps">
+          <div><h3>Check the sources</h3><p>The dashboard lists audit events and incoming and outgoing reports. A report with only a start time stays incomplete.</p></div>
+          <div><h3>Spot the pattern</h3><p>After repeated connections to one device, the desktop displays <strong>Repeated short sessions</strong>. Select <strong>Review</strong> to see why.</p></div>
+          <div><h3>Verify the activity</h3><p>The review shows six sessions in five minutes and 62 attempts in 24 hours. The usual daily count is 2.33. The technician can check the support ticket for an explanation.</p></div>
+        </div>
       </section>
-      <section class="story">
-        <h2>The problem</h2>
-        <p class="big">An unfamiliar remote session could be routine maintenance or a problem worth investigating. The technician needs to know which account connected, which endpoint was involved and whether there was a matching authorization.</p>
-      </section>
-      <section class="story">
-        <h2>Design decisions</h2>
+      <section class="story" id="decision">
+        <h2>What triggered the alert?</h2>
         <div class="decisions">
-          <div><h3>Review evidence at a predictable cadence</h3><p>The companion is designed to pull authorized audit events and recorded outgoing connections directly from TeamViewer, without a manual export. The five-minute cycle runs while the desktop process is running and the PC is awake. Closing the chat does not stop it; exiting the app or losing connectivity stops fresh collection. CyberViewer does not scan networks, start remote sessions or change permissions.</p></div>
-          <div><h3>Show why a signal was flagged</h3><p>A finding should name the event, timestamp and source record. A missing matching approval is marked as a gap in the available evidence, not proof that approval was never granted.</p></div>
-          <div><h3>Let the technician decide</h3><p>A technician reviews the underlying events and decides whether to verify, dismiss or escalate. CyberViewer does not confirm attacks, terminate sessions or take containment actions.</p></div>
+          <div><h3>71 / 100 · User model</h3><p>The model score crossed the default alert threshold of 50. The sequence model weighs recent sessions by duration and compares the pattern with similar activity in the training history. The same number of sessions can produce a different score on another device.</p></div>
+          <div><h3>86 / 100 · Overall risk</h3><p>CyberViewer combines model scores and rules to prioritize the review. The alert bubble requires a model score at or above the threshold.</p></div>
+        </div>
+      </section>
+      <section class="story cv-wide" id="architecture">
+        <div>
+          <div class="eyebrow">Architecture</div>
+          <h2>Two paths from TeamViewer to the desktop</h2>
+        </div>
+        <figure class="cv-flow">
+          <div class="cv-source"><strong>TeamViewer Tensor</strong><span>Event Log · Incoming and outgoing Connection Reports</span></div>
+          <div class="cv-paths">
+            <section>
+              <h3>Direct checks</h3>
+              <ol>
+                <li><strong>Desktop watchdog</strong><span>Reads authorized records and checks source coverage.</span></li>
+                <li><strong>Dashboard</strong><span>A blue notification opens the latest findings and source status.</span></li>
+              </ol>
+            </section>
+            <section>
+              <h3>Behavioral analysis</h3>
+              <ol>
+                <li><strong>UEBA worker</strong><span>Collects records independently and pseudonymizes identifiers for user and entity behavior analytics.</span></li>
+                <li><strong>PostgreSQL 16</strong><span>Stores normalized records and historical activity.</span></li>
+                <li><strong>Correlation and models</strong><span>Evaluates user, device and user–device profiles and saves evidence and decisions in PostgreSQL.</span></li>
+                <li><strong>Read-only FastAPI</strong><span>Serves authorized decisions to the desktop.</span></li>
+                <li><strong>Desktop alert</strong><span>The bubble opens the model score and supporting evidence.</span></li>
+              </ol>
+            </section>
+          </div>
+          <figcaption class="cv-caption">Both paths check for updates every five minutes in the lab. The worker can keep learning with the desktop closed. <strong>Check now</strong> reads published decisions while the worker follows its own schedule.</figcaption>
+        </figure>
+      </section>
+      <section class="story">
+        <h2>How records are linked</h2>
+        <div class="decisions">
+          <div><h3>Count sessions once</h3><p>Incoming and outgoing reports can describe the same session. The worker reconciles compatible records and revisions before counting completed sessions. It checks device identifiers, direction, account evidence and overlapping times.</p></div>
+          <div><h3>Keep uncertain matches visible</h3><p>When a shared session identifier is unavailable, the engine records supporting and conflicting evidence. Timing alone is insufficient. Attribution can be confirmed, probable, possible or unattributed. These labels describe the match, independently of risk.</p></div>
+          <div><h3>Learn from verified activity</h3><p>Only confirmed user attribution feeds the primary user baseline. Device profiles can still flag unusual activity when the operator is unknown.</p></div>
         </div>
       </section>
       <section class="story" id="agent-chat">
         <h2>Ask CyberViewer about an alert</h2>
-        <p>In the desktop chat, a technician can ask why an alert appeared, what evidence is missing or what to check next. Chat defaults to local, rule-based guidance. In optional OpenAI mode, the technician reviews and approves each outgoing request. The preview shows the screened question, up to four recent messages from that conversation and summary counts, fixed rule labels and source status. The app does not attach TeamViewer records. The optional model defaults to GPT‑6.3 Astra, with GPT‑6.2 Sol as a configurable alternative subject to API project access. The model cannot query TeamViewer, run commands or make changes. The workflow was tested with simulated data and responses.</p>
+        <p>Click the mascot to open the chat. A technician can type or dictate a question about an alert and use local rules or a local Ollama model. Optional OpenAI requests require a preview and approval before sending. The preview includes the screened question, recent context and summary counts. Raw TeamViewer records stay local.</p>
       </section>
       <section class="story" id="scheduled-digest">
         <h2>Schedule a connection digest</h2>
         <div class="cv-scope">
           <p>Ask CyberViewer to email a digest daily or weekly. The app interprets the schedule locally without the model and asks the technician to confirm the recurrence, recipient, time and time zone. Sending requires a separately configured SMTP mail server and manual activation each desktop session.</p>
-          <p>The email includes aggregate counts from the latest completed, checked window of outgoing connection reports and gives the exact UTC range. It contains no raw logs or identifiers. Delivery is skipped if the source is stale or incomplete. The app must be running and the PC awake; missed runs are not replayed. Scheduling and delivery were tested with simulated API responses and a mock mail server, not a live tenant or mailbox.</p>
+          <p>The email includes aggregate counts from the latest completed, checked window of outgoing connection reports and gives the exact UTC range. It contains no raw logs or identifiers. Delivery is skipped if the source is stale or incomplete. The app must be running and the PC awake. Missed runs are skipped. I tested delivery with simulated API responses and a mock mail server.</p>
         </div>
       </section>
       <section class="lab cv-lab" id="triage-example">
@@ -86,12 +124,11 @@
         </div>
       </section>
       <section class="story">
-        <h2>Scope and next steps</h2>
+        <h2>Deployment and limits</h2>
         <div class="cv-scope">
-          <p class="big">The desktop prototype was tested with synthetic data and mocked services. Native Windows and live tenant validation are pending.</p>
-          <p>The <a class="cv-inline-link" href="https://webapi.teamviewer.com/api/v1/docs/index#/">TeamViewer Web API</a> supplies two kinds of records: <code>POST /api/v2/EventLogging</code> is a read-only query for available audit events, and <code>GET /api/v1/reports/connections</code> returns available historical outgoing connection reports. These reports do not list sessions currently in progress.</p>
-          <p>A live pilot requires an appropriately scoped credential entered locally, explicit authorization, and applicable TeamViewer licensing and logging settings. A missing event can reflect coverage or reporting delays. The polling interval is not a detection guarantee.</p>
-          <p>CyberViewer is an independent project. It is not a TeamViewer or OpenAI product and is not affiliated with or endorsed by either company.</p>
+          <p>The customer runs the desktop and analytics service on managed infrastructure and retains the credentials and data. Monitored devices require no CyberViewer installation. The service reads tenant records without accessing endpoint files or controlling sessions.</p>
+          <p>Coverage depends on tenant permissions, logging settings and reporting delays. The dashboard identifies unavailable sources. A missing record leaves the outcome unknown.</p>
+          <p>CyberViewer is an independent project with no affiliation with TeamViewer or OpenAI.</p>
         </div>
       </section>
     </div>
