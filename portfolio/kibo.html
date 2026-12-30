@@ -4,10 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f9f6">
-  <meta name="description" content="KIBO is a working prototype for mood-based music discovery and direct track sales by independent artists.">
+  <meta name="description" content="Explore KIBO’s music feed, mood-based discovery and direct artist sales. Watch the local filter block a crypto promotion and publish a jazz question.">
   <title>KIBO case study | Stefano Sguotti</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css?v=portfolio-20261230">
+  <style>
+    .studygrid {grid-template-columns:1.15fr 1fr;gap:clamp(2rem,5vw,5rem)}
+    .studyhero {padding-block:1.5rem 3rem}
+    .studyhero .back {margin-bottom:1.2rem}
+    .studygrid h1 {letter-spacing:-.055em}
+    .studygrid .lead {max-width:26ch}
+    .studygrid p {max-width:51ch}
+    .clips {display:flex;gap:.65rem 1.3rem;flex-wrap:wrap;margin-top:1.4rem}
+    .clips .read {margin:0}
+    #guardrails {width:min(100%,23rem);margin:auto;scroll-margin-top:1rem}
+    .player {position:relative;background:#0d0e11;border-radius:1.2rem;overflow:hidden;box-shadow:0 12px 32px #19383224}
+    .player video {display:block;width:100%;height:auto;aspect-ratio:9/14}
+    .play {position:absolute;inset:0;cursor:pointer;display:grid;place-items:center;background:transparent;border:0}
+    .play[hidden] {display:none}
+    .play span {background:#fff;color:#161c20;display:flex;align-items:center;gap:.55rem;border-radius:3rem;padding:.8rem 1.2rem;box-shadow:0 4px 24px #0005;font:700 1rem var(--font)}
+    .play span:before {content:"";border-block:6px solid transparent;border-left:10px solid currentColor}
+    .play:hover span,.play:focus-visible span {background:#ffcf9c}
+    #guardrails figcaption {display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;flex-wrap:wrap;font-size:.95rem;margin-top:.9rem}
+    #guardrails a {color:var(--blue);text-decoration:underline;text-underline-offset:.2em}
+    #guardrails details {color:var(--muted);font-size:.94rem;margin-top:.55rem}
+    #guardrails summary {cursor:pointer}
+    #guardrails p {font-size:.96rem;margin-top:.6rem}
+    @media(max-width:760px){.studygrid{grid-template-columns:minmax(0,1fr)}.studyhero .back{margin-bottom:1.6rem}.studygrid .lead{max-width:34ch}.studygrid h1{font-size:3.7rem}}
+  </style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -26,25 +50,51 @@
       <a class="back" href="index.html#work">All case studies</a>
       <div class="studygrid">
         <div>
-          <div class="eyebrow">Music discovery · Founder and developer</div>
+          <div class="eyebrow">Music &amp; community · Founder and developer</div>
           <h1>KIBO</h1>
-          <p class="lead">Discover independent music by mood and buy tracks directly from artists.</p>
-          <p>KIBO brings music discovery, track previews and artist-led sales into one place. I built the web and Android prototype around the choices listeners and artists make at each step.</p>
-          <a class="read media-jump" href="#project-media">Watch the full demo (15:00)</a>
-          <span aria-hidden="true"> · </span>
-          <a class="read media-jump" href="#mood-ai">Mood AI (0:20)</a>
+          <p class="lead">Talk about music, find your next track and buy it directly from the artist.</p>
+          <p>I built KIBO for web and Android. Listeners can ask the community for recommendations or explore independent artists by mood.</p>
+          <h2 style="margin:1.6rem 0 .45rem;font-size:1.35rem;letter-spacing:-.03em">What makes it into the feed?</h2>
+          <p>In this local test, KIBO’s server blocks a crypto promotion before it reaches the feed. A question about jazz goes through. The recording shows the response and post count for each attempt.</p>
+          <div class="clips">
+            <a class="read media-jump" href="#guardrails">Post filter (0:22)</a>
+            <a class="read media-jump" href="#mood-ai">Mood AI (0:20)</a>
+            <a class="read media-jump" href="#project-media">Full demo (15:00)</a>
+          </div>
           <div class="tech">React · Express · SQLite · Capacitor</div>
         </div>
-        <div class="art kibo-tone" aria-hidden="true">
-  <div class="artframe">
-    <div class="darkpanel">
-      <div class="paneltop"><span class="music-note">♫</span> Music discovery</div>
-      <div class="consoleline"><span>Mood</span><b>Happy</b></div>
-      <div class="consoleline"><span>Selection</span><b>Independent artists</b></div>
-      <div class="consoleline"><span>Next step</span><b>Preview a track</b></div>
-    </div>
-  </div>
-</div>
+        <figure id="guardrails">
+          <div class="player">
+            <video controls playsinline preload="none" width="1080" height="1680" poster="media/kibo-guardrails.webp" aria-label="KIBO local post filter test, 22 seconds">
+              <source src="media/kibo-guardrails.mp4" type="video/mp4">
+              <a href="media/kibo-guardrails.mp4">Watch the local filter test</a>
+            </video>
+            <button type="button" class="play" hidden aria-label="Play the KIBO post filter test"><span>Play test · 0:22</span></button>
+          </div>
+          <figcaption><strong>Post guardrails · Local test</strong><a href="media/kibo-guardrails.mp4">Open video</a></figcaption>
+          <details><summary>Read the test results</summary>
+            <p><strong>Blocked · HTTP 403</strong><br>“Invest in crypto today! DM me for details.” The feed stays empty.</p>
+            <p><strong>Published · HTTP 200</strong><br>“Which jazz album should I play tonight?” One post appears in the feed.</p>
+            <p>This silent recording tests KIBO’s local blocklist. Cloud AI moderation was offline.</p>
+          </details>
+        </figure>
+        <script>
+          {
+            const player = document.querySelector('#guardrails video');
+            const play = document.querySelector('#guardrails .play');
+            if (player.canPlayType('video/mp4')) {
+              player.controls = false;
+              play.hidden = false;
+              const showControls = () => { play.hidden = true; player.controls = true; };
+              player.addEventListener('play', showControls);
+              play.addEventListener('click', () => {
+                showControls();
+                player.focus();
+                player.play().catch(() => player.focus());
+              });
+            }
+          }
+        </script>
       </div>
     </section>
     <div class="storywrap">
