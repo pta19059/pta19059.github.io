@@ -20,13 +20,15 @@ a:focus-visible, summary:focus-visible { outline: 3px solid #ad4512; outline-off
 .wrap { width: min(81rem, 89%); margin-inline: auto }
 .skip { position: fixed; top: -8rem; left: 1rem; padding: 1rem; background: white; z-index: 20 }
 .skip:focus { top: 1rem }
-.mast { border-bottom: 1px solid var(--line) }
+.mast, footer { background: #000; color: #fff }
+.mast a:focus-visible, footer a:focus-visible { outline-color: #fff }
 .bar, .brand, nav, .sectionheading, .end, .next .wrap { display: flex; align-items: center }
 .bar { justify-content: space-between; min-height: 4.9rem }
 .brand { gap: .75rem; font-size: 1.06rem; letter-spacing: -.025em }
-.monogram { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--ink); color: white; font: 700 1.32rem/1 var(--font); letter-spacing: -.055em; padding-right: .055em }
+.profile-photo { width: 2.75rem; height: 2.75rem; border-radius: 50%; object-fit: cover; flex: none }
 nav { gap: clamp(1.3rem, 3.5vw, 3rem); font-size: .94rem }
-nav a:hover, .next a:hover, footer a:hover, .back:hover { color: var(--blue); text-decoration: underline; text-underline-offset: .3em }
+nav a:hover, footer a:hover, .next a:hover, .back:hover { text-decoration: underline; text-underline-offset: .3em }
+.next a:hover, .back:hover { color: var(--blue) }
 .hero { display: grid; grid-template-columns: 1fr 1.02fr; align-items: center; gap: clamp(2.5rem,5vw,5.25rem); padding-block: clamp(3.3rem,6vw,6.1rem); }
 .eyebrow, .tech { font: 500 .875rem/1.4 var(--font) }
 .eyebrow { letter-spacing: .045em; color: var(--blue) }
@@ -66,6 +68,15 @@ h2 { font-size: clamp(2rem,4.1vw,3.8rem); line-height: 1.04; letter-spacing: -.0
 .card { border: 1px solid #d1d6d3; background: var(--paper); border-radius: .9rem; overflow: hidden }
 .card>a { height: 100%; display: block }
 .card>a:focus-visible { outline-offset: -4px }
+@media (hover: hover) and (pointer: fine) {
+  .card:hover { border-color: #a6b0bd; box-shadow: 0 .85rem 1.75rem #171d291a }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .card { transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease }
+  .card .artframe { transition: transform .32s ease }
+  .card:hover { transform: translateY(-.35rem) }
+  .card:hover .artframe { transform: scale(1.045) }
+}
 .card h3 { font-size: clamp(1.8rem,2.8vw,2.65rem); letter-spacing: -.065em; line-height: 1.1; margin: .55rem 0 .5rem; }
 .card p { font-size: 1.09rem; color: #404b58 }
 .cardcopy { padding: 1.5rem clamp(1.2rem,2.3vw,2.25rem) 1.65rem }
@@ -107,7 +118,9 @@ h2 { font-size: clamp(2rem,4.1vw,3.8rem); line-height: 1.04; letter-spacing: -.0
 .jobrow:last-child { padding-bottom: .7rem }.jobrow b { background: #dce7d4; color: #344c35; border-radius: .25rem; padding: .12rem .45rem; font-size: .72rem }.jobrow .uncertain { background: #ffe1ad; color: #6d4818 }
 .approach { display: grid; grid-template-columns: .9fr 1.1fr; gap: 6vw; align-items: center; padding-block: clamp(4rem,7vw,7rem) }
 .approach h2 { margin-top: .9rem }.approachcopy { max-width: 39rem; font-size: 1.14rem; line-height: 1.65 }.approachcopy p+p {margin-top: 1rem}
-footer { border-top: 1px solid var(--line); color: var(--muted) }.end { gap: 1.3rem; padding-block: 1.75rem; font-size: .875rem }.end strong { color: var(--ink) }.end a { margin-left: auto }
+.end { gap: 1.3rem; padding-block: 1.75rem; font-size: .875rem }
+.end span { color: #c9c9c9 }
+.end a { margin-left: auto }
 .studyhero { padding-block: 2rem 3.25rem }.back { color: var(--muted); margin: 0 0 2.5rem; font-weight: normal }
 .studygrid { display: grid; grid-template-columns: 1.1fr 1fr; align-items:center; gap: clamp(2rem,6vw,6rem) }
 .studygrid h1 { font-size: clamp(3.1rem,6vw,5.9rem); line-height: .98; letter-spacing: -.075em; margin: 1rem 0 1.3rem }
@@ -147,6 +160,7 @@ summary::marker { color: var(--accent) }.answer { padding: .8rem 1rem 1rem; bord
 }
 @media(max-width: 350px) {
   .wrap,.storywrap { width: 92% }.brand strong { font-size: .86rem }
+  .profile-photo { width: 2.25rem; height: 2.25rem }
   .hero-result b { font-size: 1.2rem }.result-label,.htop { font-size: .65rem }
   .sectionheading>span { display: none }
 }
