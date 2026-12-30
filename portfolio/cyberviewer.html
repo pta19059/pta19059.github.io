@@ -8,7 +8,7 @@
   <title>CyberViewer case study | Stefano Sguotti</title>
   <link rel="icon" href="media/cyberviewer-icon.png?v=blue-1" type="image/png">
   <link rel="stylesheet" href="style.css?v=kibo-20261212">
-  <link rel="stylesheet" href="cyberviewer.css?v=3">
+  <link rel="stylesheet" href="cyberviewer.css?v=4">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -42,16 +42,23 @@
     <div class="storywrap">
       <section class="story cv-wide" id="desktop-demo">
         <div>
-          <div class="eyebrow">TeamViewer Tensor lab · 40 seconds</div>
+          <div class="eyebrow">TeamViewer Tensor lab · 9 min 05 sec</div>
           <h2>Six sessions in five minutes</h2>
         </div>
         <figure class="cv-video-demo">
           <video controls playsinline preload="metadata" width="1724" height="740" poster="media/cyberviewer-tensor-preview.webp" aria-label="CyberViewer dashboard, repeated short sessions alert and review" aria-describedby="cv-video-caption">
-            <source src="media/cyberviewer-tensor-demo.mp4" type="video/mp4">
-            <a href="media/cyberviewer-tensor-demo.mp4">Open the MP4 demo</a>
+            <source src="media/cyberviewer-tensor-demo.mp4?v=full" type="video/mp4">
+            <a href="media/cyberviewer-tensor-demo.mp4?v=full">Open the MP4 demo</a>
           </video>
-          <figcaption class="cv-caption" id="cv-video-caption">Silent recording from the Windows lab. I shortened the waiting periods and masked device names and identifiers. <a class="cv-inline-link" href="media/cyberviewer-tensor-demo.mp4">Open the MP4</a></figcaption>
+          <figcaption class="cv-caption" id="cv-video-caption">Full Windows lab recording without audio. Remote screens, device names and session identifiers are masked. <a class="cv-inline-link" href="media/cyberviewer-tensor-demo.mp4?v=full">Open the MP4</a></figcaption>
         </figure>
+        <div class="cv-chapters" role="group" aria-label="Jump to a moment in the demo">
+          <button type="button" data-time="11">0:11 Dashboard</button>
+          <button type="button" data-time="18">0:18 First connection</button>
+          <button type="button" data-time="278">4:38 Waiting for the next check</button>
+          <button type="button" data-time="529">8:49 Alert</button>
+          <button type="button" data-time="536">8:56 Review</button>
+        </div>
         <div class="cv-steps">
           <div><h3>Check the sources</h3><p>The dashboard lists audit events and incoming and outgoing reports. A report with only a start time stays incomplete.</p></div>
           <div><h3>Spot the pattern</h3><p>After repeated connections to one device, the desktop displays <strong>Repeated short sessions</strong>. Select <strong>Review</strong> to see why.</p></div>
@@ -68,28 +75,65 @@
       <section class="story cv-wide" id="architecture">
         <div>
           <div class="eyebrow">Architecture</div>
-          <h2>Two paths from TeamViewer to the desktop</h2>
+          <h2>CyberViewer system architecture</h2>
         </div>
         <figure class="cv-flow">
-          <div class="cv-source"><strong>TeamViewer Tensor</strong><span>Event Log · Incoming and outgoing Connection Reports</span></div>
-          <div class="cv-paths">
-            <section>
-              <h3>Direct checks</h3>
-              <ol>
-                <li><strong>Desktop watchdog</strong><span>Reads authorized records and checks source coverage.</span></li>
-                <li><strong>Dashboard</strong><span>A blue notification opens the latest findings and source status.</span></li>
-              </ol>
-            </section>
-            <section>
+          <div class="cv-diagram">
+            <div class="cv-tenant">
+              <div class="cv-node">
+                <img src="media/cyberviewer/teamviewer.svg" alt="" width="44" height="44">
+                <strong>TeamViewer Tensor</strong>
+                <span>Event Log and incoming and outgoing reports</span>
+              </div>
+            </div>
+            <div class="cv-direct">
+              <h3>Direct API checks</h3>
+              <div class="cv-node">
+                <img src="media/cyberviewer/scan-eye.svg" alt="" width="44" height="44">
+                <strong>Desktop watchdog</strong>
+                <span>Source coverage and review rules</span>
+              </div>
+              <span class="cv-arrow" aria-hidden="true"></span>
+              <div class="cv-node">
+                <img src="media/cyberviewer/monitor-check.svg" alt="" width="44" height="44">
+                <strong>Dashboard</strong>
+                <span>Findings and blue notifications</span>
+              </div>
+            </div>
+            <div class="cv-analysis">
               <h3>Behavioral analysis</h3>
-              <ol>
-                <li><strong>UEBA worker</strong><span>Collects records independently and pseudonymizes identifiers for user and entity behavior analytics.</span></li>
-                <li><strong>PostgreSQL 16</strong><span>Stores normalized records and historical activity.</span></li>
-                <li><strong>Correlation and models</strong><span>Evaluates user, device and user–device profiles and saves evidence and decisions in PostgreSQL.</span></li>
-                <li><strong>Read-only FastAPI</strong><span>Serves authorized decisions to the desktop.</span></li>
-                <li><strong>Desktop alert</strong><span>The bubble opens the model score and supporting evidence.</span></li>
-              </ol>
-            </section>
+              <div class="cv-node">
+                <img src="media/cyberviewer/server-cog.svg" alt="" width="44" height="44">
+                <strong>UEBA worker</strong>
+                <span>Independent sync and pseudonymization</span>
+              </div>
+              <span class="cv-arrow" aria-hidden="true"></span>
+              <div class="cv-storage">
+                <div class="cv-node">
+                <img src="media/cyberviewer/postgresql.svg" alt="" width="44" height="44">
+                <strong>PostgreSQL 16</strong>
+                <span>History, evidence and decisions</span>
+              </div>
+                <span class="cv-exchange" aria-hidden="true">↕</span>
+                <div class="cv-node">
+                <img src="media/cyberviewer/brain-circuit.svg" alt="" width="44" height="44">
+                <strong>Correlation and ML</strong>
+                <span>User, device and user–device profiles</span>
+              </div>
+              </div>
+              <span class="cv-arrow" aria-hidden="true"></span>
+              <div class="cv-node">
+                <img src="media/cyberviewer/fastapi.svg" alt="" width="44" height="44">
+                <strong>FastAPI</strong>
+                <span>Read-only access to model decisions</span>
+              </div>
+              <span class="cv-arrow" aria-hidden="true"></span>
+              <div class="cv-node">
+                <img src="media/cyberviewer/message-square-exclamation-point.svg" alt="" width="44" height="44">
+                <strong>Desktop alert</strong>
+                <span>Review the score and evidence</span>
+              </div>
+            </div>
           </div>
           <figcaption class="cv-caption">Both paths check for updates every five minutes in the lab. The worker can keep learning with the desktop closed. <strong>Check now</strong> reads published decisions while the worker follows its own schedule.</figcaption>
         </figure>
@@ -134,6 +178,16 @@
     </div>
     <aside class="next"><div class="wrap"><span>Next case study</span><a href="session-insights.html">Session Insights</a></div></aside>
   </main>
+  <script>
+    const demo = document.querySelector('.cv-video-demo video');
+    const chapters = document.querySelector('.cv-chapters');
+    chapters.addEventListener('click', event => {
+      const chapter = event.target.closest('button');
+      if (!chapter) return;
+      demo.currentTime = Number(chapter.dataset.time);
+      demo.play();
+    });
+  </script>
   <footer><div class="wrap end"><strong>Stefano Sguotti</strong><span>Solutions Engineering Portfolio</span><a href="#top">Back to top</a></div></footer>
 </body>
 </html>
