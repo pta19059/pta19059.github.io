@@ -40,27 +40,6 @@
     @media(max-width:760px){#mood-ai{grid-template-columns:minmax(0,1fr)}#mood-ai figure{width:min(100%,23rem);margin:auto}}
     .feed-question {margin:1.55rem 0 .55rem;font-size:1.38rem;letter-spacing:-.03em}
     .story .test-note {margin-top:1rem;font-size:1rem;color:var(--muted)}
-    #architecture>p {max-width:68ch}
-    .topology {margin:2rem auto 0;max-width:54rem;text-align:center;color:#193832;--wire:#719185;font-size:.96rem}
-    .topology strong {display:block;font-size:1.17rem;letter-spacing:-.02em}
-    .clients,.branches {display:grid;position:relative;gap:1rem;grid-template-columns:repeat(2,1fr)}
-    .branches {grid-template-columns:repeat(3,1fr);padding-top:2.5rem}
-    .clients>div,.branches>div,.service {position:relative;background:#fafbf8;padding:1rem .7rem;border-radius:.7rem}
-    .service {max-width:24rem;margin:auto;background:#193832;color:#fff}
-    .service strong {color:#ffdc94}
-    .bridge {font-size:.84rem;font-weight:600;letter-spacing:.03em;padding:1.9rem 0 .6rem}
-    .clients:after,.branches:before {content:"";position:absolute;left:calc(25% - .25rem);right:calc(25% - .25rem);height:1.2rem;top:100%;border:2px solid var(--wire);border-top:0}
-    .branches:before {top:1.2rem;height:1.3rem;left:calc(16.666% - .33rem);right:calc(16.666% - .33rem);border-top:2px solid var(--wire);border-bottom:0}
-    .branches:after {content:"";position:absolute;top:0;left:calc(50% - 1px);border-left:2px solid var(--wire);height:2.5rem}
-    @media(max-width:620px){
-      .topology {font-size:.87rem}.topology strong{font-size:1rem}
-      .clients{gap:.5rem}.clients>div{padding:.8rem .35rem}
-      .branches{grid-template-columns:1fr;padding:1rem 0 0 1.65rem;gap:.65rem;text-align:left}
-      .branches:before{display:none}.branches:after{left:.55rem;bottom:2.15rem;height:auto}
-      .branches>div{padding:.8rem 1rem}
-      .branches>div:before{content:"";position:absolute;left:-1.1rem;top:50%;width:1.1rem;border-top:2px solid var(--wire)}
-      .branches>div:last-child:after{content:"";position:absolute;top:calc(50% + 2px);bottom:0;left:-1.1rem;width:3px;background:var(--tint);z-index:1}
-    }
   </style>
 </head>
 <body>
@@ -91,7 +70,6 @@
             <a class="read media-jump" href="#mood-ai">Mood picker (0:20)</a>
             <a class="read media-jump" href="#project-media">Full demo (15:00)</a>
           </div>
-          <a class="read media-jump" href="#architecture">Explore the architecture</a>
         </div>
         <figure id="guardrails">
           <div class="player">
@@ -181,21 +159,6 @@
             <p>Artists set their own prices. Before purchase, the server delivers a separate, shorter preview. For paid tracks, the backend verifies the payment with Stripe before granting access to the full recording.</p>
           </div>
         </div>
-      </section>
-      <section class="lab kibo-tone" id="architecture" aria-labelledby="architecture-title">
-        <div class="eyebrow">System architecture</div>
-        <h2 id="architecture-title">How KIBO works</h2>
-        <p>I used one React interface for the web and packaged it for Android with Capacitor. The server handles the feed, recommendations, chat and purchases.</p>
-        <figure class="topology" aria-label="The web and Android clients connect to a Node.js server. It uses SQLite for data, Azure AI for optional moderation and Stripe for payments.">
-          <div class="clients"><div><strong>Web</strong>React</div><div><strong>Android</strong>React + Capacitor</div></div>
-          <div class="bridge">HTTP &amp; Socket.IO</div>
-          <div class="service"><strong>Node.js + Express</strong>API and real-time events</div>
-          <div class="branches">
-            <div><strong>SQLite</strong>Posts, moods and purchases</div>
-            <div><strong>Azure AI</strong>Optional content checks</div>
-            <div><strong>Stripe</strong>Checkout and payment events</div>
-          </div>
-        </figure>
       </section>
       <section class="story">
         <h2>What I built</h2>
