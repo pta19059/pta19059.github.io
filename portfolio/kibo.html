@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f9f6">
-  <meta name="description" content="Explore KIBO’s music feed, mood-based discovery and direct artist sales. Watch the local filter block a crypto promotion and publish a jazz question.">
-  <title>KIBO case study | Stefano Sguotti</title>
+  <meta name="description" content="KIBO is a social network built around music. See how I built the feed, real-time chat, mood picker and artist checkout for web and Android.">
+  <title>KIBO · A social network built around music | Stefano Sguotti</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css?v=portfolio-20261230">
   <style>
@@ -38,6 +38,29 @@
     #mood-ai figcaption {display:flex;justify-content:space-between;margin-top:.9rem;gap:.5rem;flex-wrap:wrap;font-size:.95rem}
     #mood-ai a {color:var(--blue);text-decoration:underline;text-underline-offset:.2em}
     @media(max-width:760px){#mood-ai{grid-template-columns:minmax(0,1fr)}#mood-ai figure{width:min(100%,23rem);margin:auto}}
+    .feed-question {margin:1.55rem 0 .55rem;font-size:1.38rem;letter-spacing:-.03em}
+    .story .test-note {margin-top:1rem;font-size:1rem;color:var(--muted)}
+    #architecture>p {max-width:68ch}
+    .topology {margin:2rem auto 0;max-width:54rem;text-align:center;color:#193832;--wire:#719185;font-size:.96rem}
+    .topology strong {display:block;font-size:1.17rem;letter-spacing:-.02em}
+    .clients,.branches {display:grid;position:relative;gap:1rem;grid-template-columns:repeat(2,1fr)}
+    .branches {grid-template-columns:repeat(3,1fr);padding-top:2.5rem}
+    .clients>div,.branches>div,.service {position:relative;background:#fafbf8;padding:1rem .7rem;border-radius:.7rem}
+    .service {max-width:24rem;margin:auto;background:#193832;color:#fff}
+    .service strong {color:#ffdc94}
+    .bridge {font-size:.84rem;font-weight:600;letter-spacing:.03em;padding:1.9rem 0 .6rem}
+    .clients:after,.branches:before {content:"";position:absolute;left:calc(25% - .25rem);right:calc(25% - .25rem);height:1.2rem;top:100%;border:2px solid var(--wire);border-top:0}
+    .branches:before {top:1.2rem;height:1.3rem;left:calc(16.666% - .33rem);right:calc(16.666% - .33rem);border-top:2px solid var(--wire);border-bottom:0}
+    .branches:after {content:"";position:absolute;top:0;left:calc(50% - 1px);border-left:2px solid var(--wire);height:2.5rem}
+    @media(max-width:620px){
+      .topology {font-size:.87rem}.topology strong{font-size:1rem}
+      .clients{gap:.5rem}.clients>div{padding:.8rem .35rem}
+      .branches{grid-template-columns:1fr;padding:1rem 0 0 1.65rem;gap:.65rem;text-align:left}
+      .branches:before{display:none}.branches:after{left:.55rem;bottom:2.15rem;height:auto}
+      .branches>div{padding:.8rem 1rem}
+      .branches>div:before{content:"";position:absolute;left:-1.1rem;top:50%;width:1.1rem;border-top:2px solid var(--wire)}
+      .branches>div:last-child:after{content:"";position:absolute;top:calc(50% + 2px);bottom:0;left:-1.1rem;width:3px;background:var(--tint);z-index:1}
+    }
   </style>
 </head>
 <body>
@@ -57,18 +80,18 @@
       <a class="back" href="index.html#work">All case studies</a>
       <div class="studygrid">
         <div>
-          <div class="eyebrow">Music &amp; community · Founder and developer</div>
+          <div class="eyebrow">Founder &amp; Developer · Web and Android</div>
           <h1>KIBO</h1>
-          <p class="lead">Talk about music, find your next track and buy it directly from the artist.</p>
-          <p>I built KIBO for web and Android. Listeners can ask the community for recommendations or explore independent artists by mood.</p>
-          <h2 style="margin:1.6rem 0 .45rem;font-size:1.35rem;letter-spacing:-.03em">What makes it into the feed?</h2>
-          <p>In this local test, KIBO’s server blocks a crypto promotion before it reaches the feed. A question about jazz goes through. The recording shows the response and post count for each attempt.</p>
+          <p class="lead">A social network built around music.</p>
+          <p>Ask friends for a jazz record, share your listening habits in a story or chat about a new release. When you find an artist you like, you can preview a track and buy it directly from them.</p>
+          <h2 class="feed-question">What makes it into the feed?</h2>
+          <p>I tested two posts against KIBO’s local filter. The server blocked a crypto promotion and published a question about jazz. The video shows the feed count after each request.</p>
           <div class="clips">
             <a class="read media-jump" href="#guardrails">Post filter (0:22)</a>
             <a class="read media-jump" href="#mood-ai">Mood picker (0:20)</a>
             <a class="read media-jump" href="#project-media">Full demo (15:00)</a>
           </div>
-          <div class="tech">React · Express · SQLite · Capacitor</div>
+          <a class="read media-jump" href="#architecture">Explore the architecture</a>
         </div>
         <figure id="guardrails">
           <div class="player">
@@ -91,10 +114,27 @@
     <div class="storywrap">
       <section class="story">
         <h2>The problem</h2>
-        <p class="big">A listener may find a track in a feed, hear it on a streaming service and have to look elsewhere to buy it. Each extra step makes it easier to lose the track and harder for the artist to turn that discovery into a sale.</p>
+        <p class="big">A friend recommends a song. By the time you open a streaming app, the original post is buried under unrelated updates. Finding the artist’s store takes another search. I wanted to keep the conversation, the music and the artist in one place.</p>
+      </section>
+      <section class="story" id="community">
+        <h2>How people connect</h2>
+        <div class="decisions">
+          <div>
+            <h3>Posts and comments</h3>
+            <p>Ask for an album recommendation in the feed. Friends can reply in the thread, like a suggestion or tag someone who knows the genre.</p>
+          </div>
+          <div>
+            <h3>Real-time chat</h3>
+            <p>Move a conversation into a private chat to swap recommendations, photos or videos with another listener.</p>
+          </div>
+          <div>
+            <h3>Buzz Stories</h3>
+            <p>Share a photo or video for 24 hours. If you opt in, KIBO can add a short summary of your musical tastes based on your listening activity.</p>
+          </div>
+        </div>
       </section>
       <section class="story evidence" id="project-media">
-        <h2>KIBO in action</h2>
+        <h2>From upload to checkout</h2>
         <div class="media-stack">
           <figure>
             <video controls playsinline preload="none" width="1902" height="980" poster="media/kibo-demo.webp" aria-label="KIBO full product demo, 15 minutes">
@@ -108,9 +148,9 @@
       <section class="story evidence" id="mood-ai">
         <div>
           <h2>From mood to music</h2>
-          <p>What would you play on a sunny walk? How about a quiet evening? Choose a mood and KIBO looks for matching genres in the catalogue.</p>
-          <p>In this test, <strong>Happy</strong> brings up dance, funk and reggae. Switching to <strong>Calm</strong> returns ambient, jazz and acoustic tracks.</p>
-          <p>The recording uses KIBO’s mood picker and recommendation API with a sample catalogue. Both choices are manual. The camera stays off.</p>
+          <p>I mapped seven moods to sets of genres. When the listener picks a mood, the server searches the catalogue for tracks in those genres.</p>
+          <p>In this sample catalogue, <strong>Happy</strong> returns dance, funk and reggae. Switching to <strong>Calm</strong> brings up ambient, jazz and acoustic tracks.</p>
+          <p class="test-note">I used KIBO’s mood picker and a separate test view to display the API results. Both selections are manual. The camera stays off.</p>
         </div>
         <figure>
           <div class="player">
@@ -125,49 +165,43 @@
         </figure>
       </section>
       <section class="story">
-        <h2>Design decisions</h2>
+        <h2>Engineering decisions</h2>
         <div class="decisions">
           <div>
-            <h3>Let listeners choose how to share their mood</h3>
-            <p>A listener can select a mood or choose to use the camera. The prototype analyzes camera frames on the device. When a result is uncertain, it asks the listener to confirm the suggested mood or choose one manually.</p>
+            <h3>Check posts before saving them</h3>
+            <p>The Express server checks a post before writing it to SQLite. A local blocklist catches known phrases. When configured, Azure AI Content Safety checks for harmful content and a separate AI policy check evaluates whether the text fits the community.</p>
+            <p class="test-note"><strong>Test scope.</strong> The recording demonstrates the blocklist with cloud services offline. The prototype still needs Azure configuration values to activate that list. Without them, the text check lets posts through.</p>
           </div>
           <div>
-            <h3>Make the track and artist easy to find again</h3>
-            <p>Mood recommendations come from the KIBO catalogue. The listener can preview a track, see who released it and continue to checkout from the same catalogue.</p>
+            <h3>Keep the camera optional</h3>
+            <p>Listeners can always choose a mood manually. If they use the camera, the device processes the frames locally. When the signal is weak, KIBO can ask the listener to confirm a suggestion or pick a mood themselves.</p>
           </div>
           <div>
-            <h3>Give artists control over pricing</h3>
-            <p>Artists publish tracks and set their prices. KIBO sends the listener to a hosted checkout and unlocks the full track after the backend verifies the payment.</p>
+            <h3>Verify payment before granting access</h3>
+            <p>Artists set their own prices. Before purchase, the server delivers a separate, shorter preview. For paid tracks, the backend verifies the payment with Stripe before granting access to the full recording.</p>
           </div>
         </div>
       </section>
-      <section class="lab kibo-tone">
-        <div class="eyebrow">Interactive example · fictional data</div>
-        <h2>Explore the decision</h2>
-        <p>You’re looking for something upbeat. Choose how to tell KIBO what you feel like listening to.</p>
-        <div class="scenario">
-          <details name="scenario" open>
-            <summary>Choose Happy yourself</summary>
-            <div class="answer">
-              <strong>Browse an upbeat selection</strong>
-              <p>KIBO uses the mood you select to surface tracks from independent artists. Open a track to hear its preview and view the artist’s price.</p>
-            </div>
-          </details>
-          <details name="scenario">
-            <summary>Use the optional camera</summary>
-            <div class="answer">
-              <strong>Confirm the suggested mood</strong>
-              <p>In this example, the on-device result is uncertain. KIBO asks you to confirm the suggestion or select a mood yourself before showing recommendations.</p>
-            </div>
-          </details>
-        </div>
+      <section class="lab kibo-tone" id="architecture" aria-labelledby="architecture-title">
+        <div class="eyebrow">System architecture</div>
+        <h2 id="architecture-title">How KIBO works</h2>
+        <p>I used one React interface for the web and packaged it for Android with Capacitor. The server handles the feed, recommendations, chat and purchases.</p>
+        <figure class="topology" aria-label="The web and Android clients connect to a Node.js server. It uses SQLite for data, Azure AI for optional moderation and Stripe for payments.">
+          <div class="clients"><div><strong>Web</strong>React</div><div><strong>Android</strong>React + Capacitor</div></div>
+          <div class="bridge">HTTP &amp; Socket.IO</div>
+          <div class="service"><strong>Node.js + Express</strong>API and real-time events</div>
+          <div class="branches">
+            <div><strong>SQLite</strong>Posts, moods and purchases</div>
+            <div><strong>Azure AI</strong>Optional content checks</div>
+            <div><strong>Stripe</strong>Checkout and payment events</div>
+          </div>
+        </figure>
       </section>
       <section class="story">
-        <h2>Impact</h2>
+        <h2>What I built</h2>
         <div>
-          <p class="big">The prototype connects the moment a listener finds a track with the option to buy it at the artist’s chosen price.</p>
-          <h3 class="proofhead">What the project demonstrates</h3>
-          <p>The working prototype covers manual and optional camera-assisted discovery, artist uploads and pricing, previews, and access after verified checkout in a test environment.</p>
+          <p class="big">Over two years, I built a working web and Android prototype where listeners can talk about music and independent artists can upload, price and sell tracks.</p>
+          <p class="test-note"><strong>What I tested.</strong> The demos cover local post filtering, genre matching with sample tracks and checkout in a test environment. My next step is to show the returned recommendations directly in the main music panel.</p>
         </div>
       </section>
     </div>
