@@ -1,13 +1,22 @@
 WEBVTT
 
-00:00:00.000 --> 00:00:03.300
-KIBO Mood AI prototype preview.
+00:00:00.000 --> 00:00:03.350
+The listener selects “Choose manually”.
+The camera stays off.
 
-00:00:03.400 --> 00:00:08.300
-Start with an optional camera-based suggestion or choose a mood manually.
+00:00:03.350 --> 00:00:06.400
+The listener picks Happy from seven moods.
 
-00:00:08.400 --> 00:00:12.600
-The listener chooses Happy from the mood picker.
+00:00:06.400 --> 00:00:10.500
+KIBO returns three sample tracks
+in dance, funk and reggae.
 
-00:00:12.900 --> 00:00:17.650
-KIBO sets the selected mood and shows it in the top bar.
+00:00:10.500 --> 00:00:12.550
+The listener reopens the mood picker.
+
+00:00:12.550 --> 00:00:15.400
+The listener switches from Happy to Calm.
+
+00:00:15.400 --> 00:00:20.000
+The recommendations change to
+ambient, jazz and acoustic tracks.
