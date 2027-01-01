@@ -15,6 +15,7 @@
     .studygrid h1 {letter-spacing:-.055em}
     .studygrid .lead {max-width:26ch}
     .studygrid p {max-width:51ch}
+    #buzz-stories {scroll-margin-top:1rem}
     .clips {display:flex;gap:.65rem 1.3rem;flex-wrap:wrap;margin-top:1.4rem}
     .clips .read {margin:0}
     #guardrails {width:min(100%,23rem);margin:auto;scroll-margin-top:1rem}
@@ -31,13 +32,13 @@
     #guardrails summary {cursor:pointer}
     #guardrails p {font-size:.96rem;margin-top:.6rem}
     @media(max-width:760px){.studygrid{grid-template-columns:minmax(0,1fr)}.studyhero .back{margin-bottom:1.6rem}.studygrid .lead{max-width:34ch}.studygrid h1{font-size:3.7rem}}
-    #mood-ai {display:grid;grid-template-columns:1fr minmax(0,23rem);align-items:center;gap:clamp(2rem,6vw,5rem)}
-    #mood-ai h2 {margin-bottom:1.2rem}
-    #mood-ai p + p {margin-top:1rem}
-    #mood-ai .play {align-items:end;padding-bottom:10%}
-    #mood-ai figcaption {display:flex;justify-content:space-between;margin-top:.9rem;gap:.5rem;flex-wrap:wrap;font-size:.95rem}
-    #mood-ai a {color:var(--blue);text-decoration:underline;text-underline-offset:.2em}
-    @media(max-width:760px){#mood-ai{grid-template-columns:minmax(0,1fr)}#mood-ai figure{width:min(100%,23rem);margin:auto}}
+    :is(#mood-ai,#buzz-stories) {display:grid;grid-template-columns:1fr minmax(0,23rem);align-items:center;gap:clamp(2rem,6vw,5rem)}
+    :is(#mood-ai,#buzz-stories) h2 {margin-bottom:1.2rem}
+    :is(#mood-ai,#buzz-stories) p + p {margin-top:1rem}
+    :is(#mood-ai,#buzz-stories) .play {align-items:end;padding-bottom:10%}
+    :is(#mood-ai,#buzz-stories) figcaption {display:flex;justify-content:space-between;margin-top:.9rem;gap:.5rem;flex-wrap:wrap;font-size:.95rem}
+    :is(#mood-ai,#buzz-stories) a {color:var(--blue);text-decoration:underline;text-underline-offset:.2em}
+    @media(max-width:760px){:is(#mood-ai,#buzz-stories){grid-template-columns:minmax(0,1fr)}:is(#mood-ai,#buzz-stories) figure{width:min(100%,23rem);margin:auto}}
     .feed-question {margin:1.55rem 0 .55rem;font-size:1.38rem;letter-spacing:-.03em}
     .story .test-note {margin-top:1rem;font-size:1rem;color:var(--muted)}
   </style>
@@ -67,6 +68,7 @@
           <p>I tested two posts against KIBO’s local filter. The server blocked a crypto promotion and published a question about jazz. The video shows the feed count after each request.</p>
           <div class="clips">
             <a class="read media-jump" href="#guardrails">Post filter (0:22)</a>
+            <a class="read media-jump" href="#buzz-stories">Buzz Stories (1:18)</a>
             <a class="read media-jump" href="#mood-ai">Mood picker (0:20)</a>
             <a class="read media-jump" href="#project-media">Full demo (15:00)</a>
           </div>
@@ -107,9 +109,29 @@
           </div>
           <div>
             <h3>Buzz Stories</h3>
-            <p>Share a photo or video for 24 hours. If you opt in, KIBO can add a short summary of your musical tastes based on your listening activity.</p>
+            <p>Share a moment with friends and let them discover a track you love. <a href="#buzz-stories">Watch Buzz Stories</a>.</p>
           </div>
         </div>
+      </section>
+      <section class="story evidence" id="buzz-stories">
+        <div>
+          <h2>Buzz Stories</h2>
+          <p>What does a photo of a record tell you about the person who posted it? In KIBO, the listener decides how much of their music taste to share.</p>
+          <p>Tap <strong>Create Buzz</strong> to upload a photo or video, or record a clip of up to 30 seconds. Each story stays in the feed for 24 hours.</p>
+          <p>Choose <strong>Not now</strong> to share just the moment. Choose <strong>Allow</strong> and KIBO can use your listening activity to write a short AI summary of your taste and feature a track when available. You can change your choice in your profile.</p>
+          <p class="test-note">This animated walkthrough uses sample data. Mia shares a photo on its own. Stefano shares a video with a featured track and a few words about jazz, soul and funk.</p>
+        </div>
+        <figure>
+          <div class="player">
+            <video controls playsinline preload="none" width="540" height="840" poster="media/kibo-buzz.webp" aria-label="Buzz Stories walkthrough, 1 minute 18 seconds">
+              <source src="media/kibo-buzz.mp4" type="video/mp4">
+              <track kind="captions" src="media/kibo-buzz.vtt" srclang="en" label="English">
+              <a href="media/kibo-buzz.mp4">Watch Buzz Stories</a>
+            </video>
+            <button type="button" class="play" hidden aria-label="Play Buzz Stories"><span>Play demo · 1:18</span></button>
+          </div>
+          <figcaption><strong>Buzz Stories · Walkthrough</strong><a href="media/kibo-buzz.mp4">Open video</a></figcaption>
+        </figure>
       </section>
       <section class="story evidence" id="project-media">
         <h2>From upload to checkout</h2>
