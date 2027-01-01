@@ -9,7 +9,7 @@ CATEGORIES = ("ai", "ml", "agents", "security", "modernisation")
 # deliberately excluded. Shorter terms here must be an entire GitHub topic.
 TOPICS = {
     "ai": """
-        ai artificial-intelligence genai generative-ai agi prompt-engineering
+        ai aiops artificial-intelligence genai generative-ai agi prompt-engineering
         embeddings llms llm rag llmops ai-tools ai-assistant generative-art-ai
         chatbot chatbots chatgpt openai conversational-ai computer-vision
         vector-search semantic-search vector-database knowledge-graph-rag
@@ -23,7 +23,7 @@ TOPICS = {
         vector-similarity-search vector-embeddings vector-databases image-to-video
     """,
     "ml": """
-        ml machinelearning mlops data-science sklearn keras transformers
+        ml machinelearning mlops sklearn keras transformers
         xgboost huggingface pytorch tensorflow scikit-learn cvpr neural-networks
         deep-learning nlp gan gans gnn rnn cnn dnn yolo onnx fine-tuning
         gradient-boosting diffusion-models random-forest classification-algorithms
@@ -69,6 +69,7 @@ TOPICS = {
         database-migration database-migrations schema-migration reverse-proxy
         cloud-migration platform-engineering spring-cloud event-driven-architecture
         hexagonal-architecture clean-architecture monolith-to-microservices
+        release-automation event-sourcing cqrs
         opentofu cloudnative-computing-foundation dockerfile-generator cncf
         event-streaming distributed-messaging azure-resource-manager
     """,
@@ -80,7 +81,7 @@ TOPICS = {key: set(value.casefold().split()) for key, value in TOPICS.items()}
 PATTERNS = {
     "ai": r"""
         ai | artificial intelligence | generative (?:ai|model[s]?) | genai | llms?
-        | language models? | (?:multi ?modal|foundation(?:al)?|moe|vision) models? | generative (?:audio|video)
+        | language models? | (?:multi ?modal|foundation(?:al)?|moe|vision) models? | generative (?:audio|video|ui)
         | (?:chat|auto|mini)gpt | gpt(?:s|[ ]?[0-9]+[a-z]*) | (?:chat|voice) ?bots?
         | openai | anthropic | claude | mistral ai | gemini (?:[0-9]+|api|cli|model)
         | deepseek | qwen[0-9]* | llama[0-9]* | ollama | hugging ?face | vllm
@@ -105,12 +106,14 @@ PATTERNS = {
         | (?:facial|face|handwriting|optical character|image|speech) recognition
         | (?:image|text) (?:segmentation|classification) | (?:recommender|recommendation) systems?
         | gradient boosting | deep nets? | diffusion models? | generative adversarial
-        | fine ?tuning | (?:model|distributed) training | trained models? | deep reinforcement
+        | fine ?tuning(?! windows\b) | (?:model|distributed) training | trained models? | deep reinforcement
         | pytorch | keras | tensorflow | scikit learn | sklearn | xgboost | onnx
         | hugging ?face transformers | (?:vision|pretrained|pre trained) transformers?
         | yolov?[0-9]+ | lightgbm | automl | apprentissage automatique
         | aprendizaje automatico | aprendizado de maquina | apprendimento automatico
         | maschinelles lernen | deepfakes? | image super resolution | neural style | ocr
+        | llms? (?:training|inference) | inference (?:engine|framework|library) for (?:[0-9]+ bit )?llms?
+        | foundation models? | training and evaluating (?:ai models?|llms?)
         | approximate nearest neighbou?rs | neural rendering | ml frameworks?
     """,
     "agents": r"""
@@ -199,6 +202,11 @@ HINTS = {
         fengdu78/lihang-code openalpr/openalpr state-spaces/mamba fxsjy/jieba
         google/deepdream nvidia/personaplex physical-intelligence/openpi tencentarc/photomaker
         microsoft/trellis.2 hexgrad/kokoro kindxiaoming/pykan cs231n/cs231n.github.io
+        microsoft/data-science-for-beginners microsoft/rd-agent statsmodels/statsmodels
+        camdavidsonpilon/probabilistic-programming-and-bayesian-methods-for-hackers
+        meituan-longcat/longcat-video open-mmlab/mmsegmentation
+        jingyaogong/minimind bilibili/gpt-sovits rvc-project/retrieval-based-voice-conversion-webui
+        lm-sys/fastchat
         pytorch/pytorch tensorflow/tensorflow scikit-learn/scikit-learn
         huggingface/transformers microsoft/lightgbm opencv/opencv dmlc/xgboost
         ultralytics/ultralytics ultralytics/yolov5 openai/whisper keras-team/keras
@@ -221,6 +229,7 @@ HINTS = {
         cloudflare/cloudflare-os svcvit/awesome-dify-workflow open-slide/open-slide
         chenfei-wu/taskmatrix google-gemini/demolab google/adk-recipes
         abhigyanpatwari/gitnexus microsoft/playwright-cli tobi/qmd slavingia/skills
+        neondatabase/electric
         langchain-ai/langchain microsoft/autogen significant-gravitas/autogpt
         openai/codex anthropics/claude-code browser-use/browser-use aider-ai/aider
         nousresearch/hermes-agent n8n-io/n8n cline/cline all-hands-ai/openhands
@@ -254,6 +263,7 @@ HINTS = {
         apache/flink spring-projects/spring-framework apache/thrift basecamp/kamal
         iam-veeramalla/aws-devops-zero-to-hero moghtech/komodo unitech/pm2
         microsoft/azuredevopslabs fabric/fabric flagsmith/flagsmith
+        sdras/awesome-actions super-linter/super-linter
         kubernetes/kubernetes helm/helm argoproj/argo-cd argoproj/argo-workflows
         dapr/dapr istio/istio kong/kong dotnet-architecture/eshoponcontainers dotnet/eshop
         golang-migrate/migrate pressly/goose ast-grep/ast-grep docker/compose moby/moby
@@ -273,18 +283,29 @@ HINTS = {key: set(value.split()) for key, value in HINTS.items()}
 # Reviewed false positives. A delivery format or a privacy slogan can cause a
 # topical match even when the project serves a different purpose.
 EXCLUDE_TAG = {
+    "ai": set("""
+        simplifyjobs/summer2027-internships readest/readest jacomyal/sigma.js
+        zxwk1998/vue-admin-better faisalman/ua-parser-js johnkerl/miller
+    """.split()),
+    "ml": set("""
+        sharex/sharex ramitsurana/awesome-kubernetes donnemartin/awesome-aws
+        simplifyjobs/summer2027-internships gitleaks/gitleaks
+    """.split()),
+    "agents": {"faisalman/ua-parser-js"},
     "security": set("""
         awesome-selfhosted/awesome-selfhosted home-assistant/core toeverything/affine
         laurent22/joplin logseq/logseq siyuan-note/siyuan zackriya-solutions/meetily
         guillaumemeyer/watermarks-remover super-productivity/super-productivity
         automattic/harper organicmaps/organicmaps carguo/gsyvideoplayer cyan4973/xxhash
-        bitcoin/bitcoin
+        bitcoin/bitcoin aprilnea/openlogi komi-store/komi-store activitywatch/activitywatch
+        tyrrrz/youtubedownloader librepods-org/librepods juneyaooo/rea-video
+        51bodila/all-uncensored-ai googleworkspace/cli microg/gmscore rehan-remade/universal-modder
     """.split()),
     "modernisation": set("""
         anuraghazra/github-readme-stats githubdaily/githubdaily recommenders-team/recommenders
         nautechsystems/nautilus_trader evil0ctal/douyin_tiktok_download_api wekan/wekan
         itzg/docker-minecraft-server kkkkhazix/aihot hanxi/xiaomusic cotes2020/jekyll-theme-chirpy
-        nmap/nmap
+        nmap/nmap wtfutil/wtf johnkerl/miller httpie/cli mikefarah/yq rehan-remade/universal-modder
     """.split()),
 }
 
@@ -293,6 +314,8 @@ def classify(full_name, description="", topics=()):
     """Return all matching categories. AI includes ML and AI agent tooling."""
     name = full_name.casefold()
     tags = {tag.casefold() for tag in topics or []}
+    # Limit noise from long keyword dumps while retaining all explicit topics.
+    description = (description or "")[:2048]
     # Ignore URLs: a domain ending in ".ai" alone doesn't establish a match.
     prose = re.sub(r"https?://\S+", " ", description or "", flags=re.I)
     raw = " ".join((name.partition("/")[2], prose, *sorted(tags))).casefold()
@@ -304,8 +327,10 @@ def classify(full_name, description="", topics=()):
         if name in HINTS[key] or tags & TOPICS[key] or RULES[key].search(text)
         or any(term in raw for term in OTHER_SCRIPTS[key].split())
     }
-    if "ai" in matches and re.search(r"\bagents?\b", text):
+    if "ai" in matches and re.search(r"(?<!user )\bagents?\b", text):
         matches.add("agents")
+    # Apply exceptions before inferring the parent category.
+    matches = {key for key in matches if name not in EXCLUDE_TAG.get(key, ())}
     if matches & {"agents", "ml"}:
         matches.add("ai")
-    return [key for key in CATEGORIES if key in matches and name not in EXCLUDE_TAG.get(key, ())]
+    return [key for key in CATEGORIES if key in matches]

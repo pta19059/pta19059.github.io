@@ -130,6 +130,32 @@ class CatalogTests(unittest.TestCase):
 
 
 class ClassificationTests(unittest.TestCase):
+    def test_general_tools_are_not_machine_learning_projects(self):
+        self.assertEqual(classify("org/charts", "Plotting library", ["data-science"]), [])
+        self.assertEqual(classify("org/desktop", "Fine-tuning Windows 11"), [])
+        self.assertEqual(classify("org/charts", "LLM training", ["data-science"]), ["ai", "ml"])
+        self.assertEqual(classify("org/cpu", "LLM inference in C++"), ["ai", "ml"])
+        self.assertEqual(classify("org/forecast", "Time series foundation model"), ["ai", "ml"])
+
+    def test_incidental_topics_preserve_other_categories(self):
+        self.assertEqual(classify("googleworkspace/cli", "", ["auth", "ai-agent"]), ["ai", "agents"])
+        self.assertEqual(classify("ramitsurana/awesome-kubernetes", "", ["ml"]), ["modernisation"])
+        self.assertEqual(classify("ShareX/ShareX", "", ["ocr"]), [])
+        self.assertEqual(classify("org/web", "AI for user-agent detection"), ["ai"])
+        self.assertEqual(classify("org/web", "AI for user-agent detection using AI agents"), ["ai", "agents"])
+
+    def test_long_descriptions_keep_explicit_topics(self):
+        text = "Book list " * 400 + "machine learning"
+        self.assertEqual(classify("org/books", text), [])
+        self.assertEqual(classify("org/books", text, ["machine-learning"]), ["ai", "ml"])
+
+    def test_sparse_and_specialised_metadata(self):
+        self.assertEqual(classify("meituan-longcat/LongCat-Video"), ["ai", "ml"])
+        self.assertEqual(classify("org/demo", "Generative UI framework"), ["ai"])
+        self.assertEqual(classify("org/demo", "", ["aiops"]), ["ai"])
+        for topic in ("release-automation", "event-sourcing", "cqrs"):
+            self.assertEqual(classify("org/demo", "", [topic]), ["modernisation"])
+
     def test_examples(self):
         cases = [
             ("org/learning", "machine-learning models", [], ["ai", "ml"]),
